@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software or theoretical framework, please cite it as below."
+authors:
+  - family-names: "Pardeshi"
+    given-names: "Rajveersinh Vishal"
+    orcid: "https://orcid.org/0009-0004-7838-4064"
+    affiliation: "Independent Researcher"
+title: "Guarded Dual-Threshold Eviction for Online Removable Knapsack: Tight Consistency-Robustness Pareto Frontiers under Calibrated Advice and Revocation Penalties"
+version: 1.0.0
+date-released: 2026-10-18
+url: "https://github.com/daveaddams91-dev/gdte-removable-knapsack-oup"
+preferred-citation:
+  type: article
+  authors:
+    - family-names: "Pardeshi"
+      given-names: "Rajveersinh Vishal"
+      orcid: "https://orcid.org/0009-0004-7838-4064"
+  title: "Guarded Dual-Threshold Eviction for Online Removable Knapsack: Tight Consistency-Robustness Pareto Frontiers under Calibrated Advice and Revocation Penalties"
+  journal: "The Computer Journal"
+  year: 2026
