@@ -79,10 +79,10 @@ In this work, we resolve these challenges through four interconnected theoretica
     \begin{equation}
     R \ge \frac{\phi}{1 - (\phi - 1)(C - 1)}
     \end{equation}
-    confirming that demanding near-optimal consistency forces an inescapable trade-off against adversarial advice.
-    \item \textbf{The GDTE Algorithm:} We design the \emph{Guarded Dual-Threshold Eviction} (GDTE) algorithm. GDTE maintains an optimistic admission threshold $\tau_{\text{opt}}(\hat{\theta})$ for predicted-optimal arrivals and a state-dependent conservative guard $\tau_{\text{guard}}(W_t)$. Crucially, GDTE employs a dual-tier eviction policy: speculative fallback items can be upgraded under strict net improvement ($1+\gamma$), whereas core items are guarded by the golden ratio expansion factor $(\mu(\gamma) + \gamma)$.
+    confirming that near-optimal consistency incurs an inescapable trade-off against adversarial advice.
+    \item \textbf{The GDTE Algorithm:} We introduce \emph{Guarded Dual-Threshold Eviction} (GDTE), an online algorithm maintaining an optimistic threshold $\tau_{\text{opt}}(\hat{\theta})$ for predicted-optimal items and a state-dependent conservative guard $\tau_{\text{guard}}(W_t)$. GDTE applies a dual-tier eviction policy: speculative fallback items are upgraded under net improvement ($1+\gamma$), whereas core items are guarded by expansion factor $\mu(\gamma) + \gamma$.
     \item \textbf{Tight Consistency, Robustness, and Penalty Frontier:} We prove that GDTE achieves $1 + w_{\max}/B$ consistency when $\eta = 0$, guarantees robustness $R \le \mu(\gamma) = \frac{1+\sqrt{5+4\gamma}}{2}$ under arbitrary advice, and degrades smoothly as $1 + (\mu(\gamma)-1)\eta$.
-    \item \textbf{Line-Rate Algorithm Engineering:} We prove that GDTE processes each item in $O(\log n)$ worst-case time using an augmented priority search tree. Empirical in-process hardware performance counter benchmarks demonstrate a mean servicing latency of $8.741~\mu\text{s}$ (95th percentile: $10.475~\mu\text{s}$) across 1,000-item workloads.
+    \item \textbf{Line-Rate Algorithm Engineering:} We prove that GDTE processes each item in $O(\log n)$ worst-case time using an augmented priority search tree. In-process hardware performance counter benchmarks demonstrate a mean servicing latency of $8.741~\mu\text{s}$ (95th percentile: $10.475~\mu\text{s}$) on 1,000-item workloads.
 \end{enumerate}
 
 ---
@@ -227,21 +227,24 @@ We benchmarked GDTE against four baselines across 50 random replicates per distr
 \subsection{Results Across Workload Distributions}
 Table~\ref{tab:benchmarks} summarizes competitive ratios against offline fractional optimum ($\text{OPT}_{\text{frac}}$).
 
-\begin{table}[h]
+\begin{table}[htbp]
 \centering
-\small
 \caption{Mean Competitive Ratio (CR) Across Workload Distributions (50 Replicates Each).}
 \label{tab:benchmarks}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
-\textbf{Workload} & \textbf{GDTE ($\eta=0$)} & \textbf{GDTE ($\eta \approx 0.3$)} & \textbf{GDTE ($\eta \to 1$)} & \textbf{Iwama-Taketomi} & \textbf{Static} & \textbf{Greedy} & \textbf{FIFO} \\
+& \multicolumn{3}{c}{\textbf{GDTE (Ours)}} & \textbf{Iwama--} & \textbf{Static} & \textbf{Greedy} & \textbf{FIFO} \\
+\cmidrule(lr){2-4}
+\textbf{Workload Distribution} & \textbf{$\eta = 0$} & \textbf{$\eta \approx 0.3$} & \textbf{$\eta \to 1$} & \textbf{Taketomi} & \textbf{Threshold} & \textbf{(No Evict)} & \textbf{Eviction} \\
 \midrule
 Uniform & \textbf{1.063} & 1.179 & 2.460 & 1.180 & 1.048 & 1.827 & 1.962 \\
 Pareto (Cloud) & \textbf{1.099} & 1.095 & 1.512 & 1.153 & 1.013 & 1.810 & 1.963 \\
 Bimodal & \textbf{1.100} & 1.228 & 1.239 & 1.222 & 1.117 & 1.679 & 1.746 \\
 Proportional ($v=w$) & \textbf{1.008} & 1.036 & 1.335 & 1.008 & 1.002 & 1.008 & 1.098 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{figure}[htbp]
@@ -300,7 +303,7 @@ While GDTE establishes tight frontiers, several scientific boundaries must be ac
     \item \textbf{Discretization Gaps:} Exact $1.000$-consistency is an asymptotic property as $w_{\max} \to 0$. Finite item sizes introduce boundary under-allocation up to $w_{\max}/B$.
     \item \textbf{Indivisible Giant Items:} If an initial item occupies $0.95 B$, arriving high-density micro-items cannot individually satisfy the value expansion condition to evict it. Slicing giant items or resource virtualization resolves this in systems deployments.
     \item \textbf{Penalty Extremes:} As $\gamma \to 1$, eviction forfeits all value, collapsing the removable regime into the classical irrevocable $\Omega(\ln U)$ barrier.
-    \item \textbf{Multi-Dimensional Vector Knapsack:} Extending GDTE to multi-resource vector packing (CPU, memory, GPU bandwidth) remains an open challenge due to cross-dimensional bottleneck shifts.
+    \item \textbf{Multi-Dimensional Vector Knapsack:} Extending GDTE to multi-resource vector packing (e.g., CPU, memory, and bandwidth) remains an open challenge due to cross-dimensional bottleneck shifts.
 \end{enumerate}
 
 ---
