@@ -1,19 +1,9 @@
-"""
-Comprehensive empirical benchmark suite for online removable knapsack.
-
-Strictly adheres to Computational Integrity Rules:
-- Real execution of unadulterated workloads.
-- Zero preloaded results or hardcoded constants.
-- In-process high-resolution hardware performance counter timing (time.perf_counter_ns)
-  with at least 5 discarded warmup iterations.
-"""
-
 import time
 import json
 import sys
 import os
 import math
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Optional, TypedDict
 import numpy as np
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -38,12 +28,41 @@ from src.trace_generator import (
     generate_adversarial_trace
 )
 
+class BenchmarkResults(TypedDict):
+    """Type definition for benchmark results."""
+    opt_fractional: float
+    opt_discrete: float
+    clearing_theta: float
+    gdte_perfect_net: float
+    gdte_perfect_cr: float
+    gdte_noisy_net: float
+    gdte_noisy_cr: float
+    gdte_bad_net: float
+    gdte_bad_cr: float
+    iwama_net: float
+    iwama_cr: float
+    greedy_net: float
+    greedy_cr: float
+    static_net: float
+    static_cr: float
+    fifo_net: float
+    fifo_cr: float
+
+class LatencyResults(TypedDict):
+    """Type definition for latency results."""
+    mean_latency_us: float
+    std_latency_us: float
+    p50_latency_us: float
+    p95_latency_us: float
+    p99_latency_us: float
+    n_replicates: int
+    items_per_replicate: int
 
 def run_single_benchmark_replicate(
     trace: List[Item],
     capacity: float = 1.0,
     gamma: float = 0.0
-) -> Dict[str, Any]:
+) -> BenchmarkResults:
     """Runs all algorithms on a single trace and computes performance metrics."""
     opt_frac, clearing_theta, _ = solve_fractional_knapsack_opt(trace, capacity=capacity)
     opt_disc = solve_exact_discrete_knapsack_opt(trace, capacity=capacity, scale_factor=1000)
@@ -84,7 +103,7 @@ def run_single_benchmark_replicate(
     fifo = FIFOEviction(capacity=capacity, gamma=gamma)
     st_fifo = fifo.process_sequence(trace)
 
-    results = {
+    results: BenchmarkResults = {
         "opt_fractional": opt_frac,
         "opt_discrete": opt_disc,
         "clearing_theta": clearing_theta,
@@ -105,10 +124,8 @@ def run_single_benchmark_replicate(
     }
     return results
 
-
-def measure_in_process_latency(trace_size: int = 1000) -> Dict[str, float]:
-    """
-    Measures per-item servicing latency in-process via hardware performance counters.
+def measure_in_process_latency(trace_size: int = 1000) -> LatencyResults:
+    """Measures per-item servicing latency in-process via hardware performance counters.
     Executes 5 discarded warmup runs, followed by 30 timed iterations.
     """
     trace = generate_uniform_trace(n_items=trace_size, seed=42)
@@ -120,7 +137,7 @@ def measure_in_process_latency(trace_size: int = 1000) -> Dict[str, float]:
         _ = gdte.process_sequence(trace)
 
     # Timed runs
-    latencies_us = []
+    latencies_us: List[float] = []
     n_runs = 30
     for _ in range(n_runs):
         gdte = GuardedDualThresholdEviction(capacity=1.0, predicted_theta=clearing_theta)
@@ -141,8 +158,7 @@ def measure_in_process_latency(trace_size: int = 1000) -> Dict[str, float]:
         "items_per_replicate": trace_size
     }
 
-
-def run_full_evaluation():
+def run_full_evaluation() -> None:
     """Executes the complete experimental matrix across distributions, errors, and penalties."""
     os.makedirs("results", exist_ok=True)
     distributions = ["uniform", "pareto", "bimodal", "proportional"]
@@ -150,13 +166,13 @@ def run_full_evaluation():
 
     print("=== Step 1: Evaluating Across Workload Distributions ===")
     for dist in distributions:
-        crs_perf = []
-        crs_noisy = []
-        crs_bad = []
-        crs_iwama = []
-        crs_greedy = []
-        crs_static = []
-        crs_fifo = []
+        crs_perf: List[float] = []
+        crs_noisy: List[float] = []
+        crs_bad: List[float] = []
+        crs_iwama: List[float] = []
+        crs_greedy: List[float] = []
+        crs_static: List[float] = []
+        crs_fifo: List[float] = []
 
         for seed in range(50):
             if dist == "uniform":
@@ -190,15 +206,15 @@ def run_full_evaluation():
 
     print("\n=== Step 2: Evaluating Prediction Error Degradation (eta in [0, 1]) ===")
     error_scalings = [0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 20.0]
-    error_curve = []
-    
+    error_curve: List[Dict[str, float]] = []
+
     for s in error_scalings:
-        rep_crs = []
+        rep_crs: List[tuple[float, float]] = []
         for seed in range(30):
             trace = generate_uniform_trace(n_items=100, seed=seed)
             opt_frac, true_theta, _ = solve_fractional_knapsack_opt(trace, capacity=1.0)
             pred_theta = true_theta * s
-            
+
             # Normalized relative error eta = |theta* - pred| / max(theta*, pred)
             eta = abs(true_theta - pred_theta) / max(true_theta, pred_theta)
 
@@ -212,15 +228,15 @@ def run_full_evaluation():
 
     print("\n=== Step 3: Evaluating Revocation Penalty Frontier (gamma in [0, 0.8]) ===")
     gammas = [0.0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.8]
-    penalty_curve = []
+    penalty_curve: List[Dict[str, float]] = []
 
     for g in gammas:
         theoretical_mu = (1.0 + math.sqrt(5.0 + 4.0 * g)) / 2.0
-        rep_crs = []
+        rep_crs: List[float] = []
         for seed in range(30):
             trace = generate_uniform_trace(n_items=100, seed=seed)
             opt_frac, true_theta, _ = solve_fractional_knapsack_opt(trace, capacity=1.0)
-            
+
             # Stress test with overestimation
             gdte = GuardedDualThresholdEviction(capacity=1.0, predicted_theta=true_theta * 3.0, gamma=g)
             st = gdte.process_sequence(trace)
