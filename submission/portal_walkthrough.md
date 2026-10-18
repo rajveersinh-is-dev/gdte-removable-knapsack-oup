@@ -84,6 +84,21 @@ Upload the following files in the designated order:
   6. `Revocation Penalties`
   7. `Cloud Resource Allocation`
 
+#### 3.2 Subject Categories / CCS Classification
+If the portal prompts for **Subject Categories**, **Disciplinary Areas**, or **ACM CCS Classification**:
+
+- **ACM CCS (2012) Hierarchy (Primary):**
+  - **Theory of computation $\to$ Design and analysis of algorithms $\to$ Online algorithms**
+  - **Theory of computation $\to$ Design and analysis of algorithms $\to$ Competitive analysis**
+  - **Theory of computation $\to$ Design and analysis of algorithms $\to$ Packing and covering problems**
+  - **Theory of computation $\to$ Mathematical optimization $\to$ Discrete optimization**
+  - **Computing methodologies $\to$ Machine learning $\to$ Machine learning approaches $\to$ Online learning settings**
+
+- **ACM Computing Reviews (1998) Classification (Legacy Dropdown):**
+  - `F.2.2 Nonnumerical Algorithms and Problems` (Computations on discrete structures, Complexity of higher-level problems)
+  - `G.1.6 Optimization` (Integer programming, Constrained optimization)
+  - `C.2.4 Distributed Systems` (Cloud resource allocation)
+
 ---
 
 ### Step 4: Authors & Institutions
