@@ -1,0 +1,30 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Rust / Cargo
+target/
+Cargo.lock
+
+# LaTeX build outputs (keep main.pdf if generated)
+*.aux
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+*.out
+*.log
+
+# Environments
+.env
+.venv
+env/
+venv/
+
+# OS metadata
+.DS_Store
+Thumbs.db
