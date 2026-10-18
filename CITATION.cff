@@ -8,7 +8,7 @@ authors:
 title: "Guarded Dual-Threshold Eviction for Online Removable Knapsack: Tight Consistency-Robustness Pareto Frontiers under Calibrated Advice and Revocation Penalties"
 version: 1.0.0
 date-released: 2026-10-18
-url: "https://github.com/daveaddams91-dev/gdte-removable-knapsack-oup"
+url: "https://github.com/rajveersinh-is-dev/gdte-removable-knapsack-oup"
 preferred-citation:
   type: article
   authors:
