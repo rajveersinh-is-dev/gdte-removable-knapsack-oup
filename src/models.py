@@ -7,7 +7,7 @@ Complies strictly with Computational Integrity Rules:
 """
 
 from dataclasses import dataclass
-from typing import List, Tuple, Optional
+from typing import List, Tuple
 import math
 
 
@@ -35,18 +35,42 @@ class KnapsackState:
 
     @property
     def current_weight(self) -> float:
+        """Current weight.
+        
+        Returns:
+            The computed result
+        
+        """
         return sum(item.weight for item in self.items)
 
     @property
     def current_gross_value(self) -> float:
+        """Current gross value.
+        
+        Returns:
+            The computed result
+        
+        """
         return sum(item.value for item in self.items)
 
     @property
     def net_value(self) -> float:
+        """Net value.
+        
+        Returns:
+            The computed result
+        
+        """
         return self.current_gross_value - self.cumulative_penalty
 
     @property
     def remaining_capacity(self) -> float:
+        """Remaining capacity.
+        
+        Returns:
+            The computed result
+        
+        """
         return max(0.0, self.capacity - self.current_weight)
 
 
