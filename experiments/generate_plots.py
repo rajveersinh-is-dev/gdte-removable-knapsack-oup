@@ -9,11 +9,12 @@ Produces:
 5. figures/fig5_latency_cdf.png: Per-item servicing latency distribution.
 """
 
-import os
 import json
 import math
-import numpy as np
+import os
+
 import matplotlib.pyplot as plt
+import numpy as np
 
 # Styling for scholarly publication
 plt.rcParams.update({
@@ -175,6 +176,9 @@ def plot_latency_cdf():
 
 
 def main():
+    """Entry point — parse arguments and run the main computation.
+    
+    """
     os.makedirs("figures", exist_ok=True)
     with open("results/benchmark_summary.json", "r") as f:
         data = json.load(f)
