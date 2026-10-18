@@ -25,8 +25,8 @@ This ledger tracks the execution, verification, and completion status of all maj
 | **DEL-17** | Complete Journal Submission Kit | `submission/` | **Complete and Verified** | Cover letter, manifest, declarations prepared |
 | **DEL-18** | Exhaustive Portal Walkthrough & Author Placeholders | `submission/portal_walkthrough.md`, `submission/author_input_register.md` | **Complete and Verified** | 6-step ScholarOne walkthrough with exact fields |
 | **DEL-19** | Final Approval Checklist & Acceptance Assessment | `submission/final_approval_checklist.md`, `research/acceptance_assessment.md` | **Complete and Verified** | Pre-submission approval register |
-| **DEL-20** | Private GitHub Repository Creation & Push Verification | GitHub Remote (`gh`) | **In Progress** | Creating private repo and verifying remote state |
-| **DEL-21** | Final Deliverables Report to Author | Final Output | **In Progress** | Final reporting |
+| **DEL-20** | Private GitHub Repository Creation & Push Verification | GitHub Remote (`gh`) | **Complete and Verified** | Verified private repo `rajveersinh-is-dev/gdte-removable-knapsack-oup`; remote HEAD `309f208` |
+| **DEL-21** | Final Deliverables Report to Author | Final Output | **In Progress** | Delivering comprehensive report |
 
 ---
 *Updated automatically throughout project execution.*
