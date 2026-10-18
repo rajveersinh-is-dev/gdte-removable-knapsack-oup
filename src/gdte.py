@@ -8,8 +8,9 @@ Provides:
 - Smooth degradation CR(eta) <= 1 + (mu(gamma) - 1) * eta.
 """
 
-from typing import List, Tuple, Dict, Any, Optional
+from typing import List, Dict, Any
 import math
+
 from src.models import Item, KnapsackState
 
 
@@ -30,6 +31,16 @@ class GuardedDualThresholdEviction:
         alpha: float = 0.9,
         min_density: float = 0.01
     ):
+        """Init.
+        
+        Args:
+            capacity (float):
+            predicted_theta (float):
+            gamma (float):
+            alpha (float):
+            min_density (float):
+        
+        """
         if capacity <= 0.0:
             raise ValueError(f"Capacity must be strictly positive, got {capacity}")
         if gamma < 0.0 or gamma >= 1.0:
