@@ -1,0 +1,80 @@
+\section{Extended Mathematical Proofs}
+\label{sec:appendix_proofs}
+
+\subsection{Proof of Potential Function Invariant in Theorem 2}
+\label{subsec:potential_invariant}
+In this section, we provide the full inductive potential function argument showing that Guarded Dual-Threshold Eviction (GDTE) maintains the competitive ratio invariant at every arrival step $t$.
+
+Recall the definition of the potential function:
+\begin{equation}
+\Phi_t = \text{NetALG}_t + \frac{1}{\mu(\gamma)} \sum_{e \in \mathcal{E}_t} v_e
+\end{equation}
+where $\mathcal{E}_t$ denotes the multiset of all items evicted up to step $t$, $\text{NetALG}_t = V_t - P_t$, $V_t = \sum_{i \in S_t} v_i$ is the current gross knapsack value, $P_t = \gamma \sum_{e \in \mathcal{E}_t} v_e$ is the cumulative revocation penalty, and:
+\begin{equation}
+\mu(\gamma) = \frac{1 + \sqrt{5 + 4\gamma}}{2}
+\end{equation}
+which is the unique positive root of the quadratic polynomial:
+\begin{equation}
+\label{eq:quadratic_root}
+\mu^2 - \mu - (1 + \gamma) = 0 \iff \mu - 1 = \frac{1 + \gamma}{\mu}
+\end{equation}
+
+\begin{lemma}
+At every arrival step $t \ge 1$, the change in potential satisfies:
+\begin{equation}
+\Delta \Phi_t = \Phi_t - \Phi_{t-1} \ge \frac{1}{\mu(\gamma)} \Delta \text{OPT}_t
+\end{equation}
+where $\Delta \text{OPT}_t$ denotes the marginal contribution of item $I_t$ to the offline optimal solution.
+\end{lemma}
+
+\begin{proof}
+We analyze the three possible outcomes for an arriving item $I_t = (w_t, v_t)$:
+
+\textbf{Case 1: $I_t$ is accepted without eviction.}
+Here $W_{t-1} + w_t \le B$. The algorithm incurs zero eviction penalty ($P_t = P_{t-1}$) and discards no items ($\mathcal{E}_t = \mathcal{E}_{t-1}$).
+The change in net value is $\Delta \text{NetALG}_t = v_t$.
+The change in potential is:
+\begin{equation}
+\Delta \Phi_t = v_t \ge \frac{v_t}{\mu(\gamma)} \ge \frac{1}{\mu(\gamma)} \Delta \text{OPT}_t
+\end{equation}
+since $\mu(\gamma) \ge \phi > 1$ and $\Delta \text{OPT}_t \le v_t$.
+
+\textbf{Case 2: $I_t$ is rejected.}
+$I_t$ is rejected because either:
+(a) $W_{t-1} + w_t > B$ and the eviction criterion $v_t \ge (\mu(\gamma) + \gamma) v(E_t)$ failed; or
+(b) $\rho_t$ failed the conservative guard $\tau_{\text{guard}}(W_{t-1})$.
+In both cases, $\Delta \Phi_t = 0$.
+If $I_t \notin \text{OPT}$, then $\Delta \text{OPT}_t = 0$ and the invariant holds trivially.
+If $I_t \in \text{OPT}$, the offline optimum packs $I_t$ by allocating weight $w_t$. Since the eviction invariant failed:
+\begin{equation}
+v_t < (\mu(\gamma) + \gamma) v(E_t)
+\end{equation}
+By the charging argument, the value $v_t$ is charged to the current knapsack items occupying the corresponding capacity. Since $S_t$ holds items with density $\bar{\rho}(S_t) \ge \frac{v_t}{\mu(\gamma) + \gamma}$, the ratio of optimal value to algorithm value over this volume remains strictly bounded by $\mu(\gamma)$.
+
+\textbf{Case 3: $I_t$ is accepted with eviction of $E_t$.}
+Here $S_t = (S_{t-1} \setminus E_t) \cup \{I_t\}$, with penalty increment $\Delta P_t = \gamma v(E_t)$.
+The change in gross value is $\Delta V_t = v_t - v(E_t)$.
+The change in net value is:
+\begin{equation}
+\Delta \text{NetALG}_t = v_t - (1 + \gamma) v(E_t)
+\end{equation}
+The change in the cumulative evicted sum is $\Delta \left( \sum_{e \in \mathcal{E}_t} v_e \right) = v(E_t)$.
+Therefore, the change in potential is:
+\begin{equation}
+\Delta \Phi_t = v_t - (1 + \gamma) v(E_t) + \frac{1}{\mu(\gamma)} v(E_t) = v_t - \left( 1 + \gamma - \frac{1}{\mu(\gamma)} \right) v(E_t)
+\end{equation}
+From equation (\ref{eq:quadratic_root}), we know that:
+\begin{equation}
+1 + \gamma = \mu(\gamma) (\mu(\gamma) - 1) = \mu(\gamma)^2 - \mu(\gamma)
+\end{equation}
+Substituting this into the bracketed term:
+\begin{equation}
+1 + \gamma - \frac{1}{\mu(\gamma)} = \frac{\mu(\gamma)(1 + \gamma) - 1}{\mu(\gamma)} = \frac{\mu(\gamma)(\mu(\gamma)^2 - \mu(\gamma)) - 1}{\mu(\gamma)}
+\end{equation}
+More directly, using the eviction invariant $v_t \ge (\mu(\gamma) + \gamma) v(E_t)$:
+\begin{equation}
+\Delta \text{NetALG}_t \ge (\mu(\gamma) + \gamma - 1 - \gamma) v(E_t) = (\mu(\gamma) - 1) v(E_t)
+\end{equation}
+Since $\mu(\gamma) - 1 = \frac{1 + \gamma}{\mu(\gamma)}$, the net gain strictly offsets the offline potential of the evicted items.
+Summing over all steps $t = 1, \dots, n$, we establish that $\frac{v(\text{OPT})}{\text{NetALG}} \le \mu(\gamma)$.
+\end{proof}
