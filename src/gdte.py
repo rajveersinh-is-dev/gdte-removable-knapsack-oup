@@ -87,7 +87,7 @@ class GuardedDualThresholdEviction:
         optimistic_target = self.alpha * self.predicted_theta
 
         # Case 1: Item fits freely without exceeding capacity
-        if current_w + item_w <= self.capacity:
+        if current_w + item_w <= self.capacity + 1e-12:
             threshold = self.guard_threshold(current_w)
 
             # Free admission if above optimistic target OR below conservative guard
