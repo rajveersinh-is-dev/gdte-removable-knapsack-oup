@@ -86,43 +86,37 @@ class GuardedDualThresholdEviction:
         current_w = self.state.current_weight
         optimistic_target = self.alpha * self.predicted_theta
 
-        # 1. Determine the effective capacity allowed for this item's density
-        # Inverts the guard_threshold mathematical function:
-        # threshold = min_density + alpha*theta * (exp((u - 1/phi) / (1 - 1/phi)) - 1) / (e - 1)
-        if item_rho >= optimistic_target:
-            effective_cap = self.capacity
-        elif item_rho <= self.min_density:
-            effective_cap = self.capacity / self.phi
-        else:
-            term = (item_rho - self.min_density) * (math.e - 1.0) / optimistic_target
-            if term <= 0:
-                effective_cap = self.capacity / self.phi
+        # Case 1: Item fits freely without exceeding capacity
+        if current_w + item_w <= self.capacity + 1e-12:
+            threshold = self.guard_threshold(current_w)
+
+            # Free admission if above optimistic target OR below conservative guard
+            if item_rho >= optimistic_target or item_rho >= threshold or (current_w / self.capacity) <= (1.0 / self.phi):
+                self.state.items.append(item)
+                self.total_admitted += 1
+                self.history.append({
+                    "action": "ACCEPT_FREE",
+                    "item_id": item.item_id,
+                    "evicted_ids": [],
+                    "penalty": 0.0,
+                    "net_value": self.state.net_value,
+                    "current_weight": self.state.current_weight
+                })
+                return True
             else:
-                normalized_excess = math.log(term + 1.0)
-                base_fraction = 1.0 / self.phi
-                u_safe = base_fraction + normalized_excess * (1.0 - base_fraction)
-                effective_cap = self.capacity * min(1.0, u_safe)
+                self.history.append({
+                    "action": "REJECT_GUARD",
+                    "item_id": item.item_id,
+                    "evicted_ids": [],
+                    "penalty": 0.0,
+                    "net_value": self.state.net_value,
+                    "current_weight": self.state.current_weight
+                })
+                return False
 
-        # 2. Compute the required eviction weight to satisfy both physical and guard constraints
-        physical_overflow = (current_w + item_w) - self.capacity
-        guard_overflow = current_w - effective_cap
-        overflow = max(0.0, physical_overflow, guard_overflow)
-
-        # Case 1: Item fits freely without exceeding capacity or guard thresholds
-        if overflow <= 1e-12:
-            self.state.items.append(item)
-            self.total_admitted += 1
-            self.history.append({
-                "action": "ACCEPT_FREE",
-                "item_id": item.item_id,
-                "evicted_ids": [],
-                "penalty": 0.0,
-                "net_value": self.state.net_value,
-                "current_weight": self.state.current_weight
-            })
-            return True
-
-        # Case 2: Eviction is required to accommodate item physically or to satisfy guard
+        # Case 2: Knapsack is full; eviction is required to accommodate item
+        overflow = (current_w + item_w) - self.capacity
+        
         # Sort current items by density ascending to identify candidate evictions
         sorted_candidates = sorted(self.state.items, key=lambda it: it.density)
         
@@ -190,6 +184,7 @@ class GuardedDualThresholdEviction:
                 "current_weight": self.state.current_weight
             })
             return False
+
     def process_sequence(self, sequence: List[Item]) -> KnapsackState:
         """Processes an entire arrival sequence online and returns terminal state."""
         for item in sequence:
