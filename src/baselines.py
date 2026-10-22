@@ -22,7 +22,7 @@ class GreedyNoEviction:
 
     def process_sequence(self, sequence: List[Item]) -> KnapsackState:
         for item in sequence:
-            if self.state.current_weight + item.weight <= self.capacity:
+            if self.state.current_weight + item.weight <= self.capacity + 1e-12:
                 self.state.items.append(item)
         return self.state
 
@@ -42,7 +42,7 @@ class IwamaTaketomiRemovable:
     def process_sequence(self, sequence: List[Item]) -> KnapsackState:
         for item in sequence:
             current_w = self.state.current_weight
-            if current_w + item.weight <= self.capacity:
+            if current_w + item.weight <= self.capacity + 1e-12:
                 self.state.items.append(item)
             else:
                 overflow = (current_w + item.weight) - self.capacity
@@ -86,7 +86,7 @@ class StaticThreshold:
                 continue
 
             current_w = self.state.current_weight
-            if current_w + item.weight <= self.capacity:
+            if current_w + item.weight <= self.capacity + 1e-12:
                 self.state.items.append(item)
             else:
                 overflow = (current_w + item.weight) - self.capacity
@@ -119,10 +119,10 @@ class FIFOEviction:
 
     def process_sequence(self, sequence: List[Item]) -> KnapsackState:
         for item in sequence:
-            while self.state.current_weight + item.weight > self.capacity and self.state.items:
+            while self.state.current_weight + item.weight > self.capacity + 1e-12 and self.state.items:
                 evicted = self.state.items.pop(0)  # Evict oldest item
                 self.state.cumulative_penalty += self.gamma * evicted.value
 
-            if self.state.current_weight + item.weight <= self.capacity:
+            if self.state.current_weight + item.weight <= self.capacity + 1e-12:
                 self.state.items.append(item)
         return self.state

@@ -32,8 +32,8 @@
     },
     "pareto": {
       "gdte_perfect": {
-        "mean_cr": 1.0992153893030159,
-        "std_cr": 0.13336159624179353
+        "mean_cr": 1.0991458735375088,
+        "std_cr": 0.13896973901875487
       },
       "gdte_noisy": {
         "mean_cr": 1.0927582349383498,
@@ -229,11 +229,11 @@
     }
   ],
   "latency_benchmark": {
-    "mean_latency_us": 10.594431433333334,
-    "std_latency_us": 0.23348598224057382,
-    "p50_latency_us": 10.537715500000001,
-    "p95_latency_us": 10.93083405,
-    "p99_latency_us": 11.27922926,
+    "mean_latency_us": 9.212787700000002,
+    "std_latency_us": 0.06404192516945437,
+    "p50_latency_us": 9.2075475,
+    "p95_latency_us": 9.3304302,
+    "p99_latency_us": 9.35851694,
     "n_replicates": 30,
     "items_per_replicate": 1000
   }

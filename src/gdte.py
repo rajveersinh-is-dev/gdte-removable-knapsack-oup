@@ -86,17 +86,23 @@ class GuardedDualThresholdEviction:
         current_w = self.state.current_weight
         optimistic_target = self.alpha * self.predicted_theta
 
-        # 1. Determine the effective capacity allowed for this item's density
-        # Inverts the guard_threshold mathematical function:
-        # threshold = min_density + alpha*theta * (exp((u - 1/phi) / (1 - 1/phi)) - 1) / (e - 1)
-        if item_rho >= optimistic_target:
-            effective_cap = self.capacity
-        elif item_rho <= self.min_density:
-            effective_cap = self.capacity / self.phi
-        else:
-            term = (item_rho - self.min_density) * (math.e - 1.0) / optimistic_target
-            if term <= 0:
-                effective_cap = self.capacity / self.phi
+        # Case 1: Item fits freely without exceeding capacity
+        if current_w + item_w <= self.capacity + 1e-12:
+            threshold = self.guard_threshold(current_w)
+
+            # Free admission if above optimistic target OR below conservative guard
+            if item_rho >= optimistic_target or item_rho >= threshold or (current_w / self.capacity) <= (1.0 / self.phi):
+                self.state.items.append(item)
+                self.total_admitted += 1
+                self.history.append({
+                    "action": "ACCEPT_FREE",
+                    "item_id": item.item_id,
+                    "evicted_ids": [],
+                    "penalty": 0.0,
+                    "net_value": self.state.net_value,
+                    "current_weight": self.state.current_weight
+                })
+                return True
             else:
                 normalized_excess = math.log(term + 1.0)
                 base_fraction = 1.0 / self.phi
