@@ -10,9 +10,10 @@ Generates:
 """
 
 from typing import List, Tuple
-import random
-import numpy as np
+
 from src.models import Item
+import numpy as np
+import random
 
 
 def generate_uniform_trace(

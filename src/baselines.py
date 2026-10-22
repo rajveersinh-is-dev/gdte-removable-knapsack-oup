@@ -8,8 +8,9 @@ Includes:
 4. FIFOEviction: Standard systems FIFO eviction buffer.
 """
 
-from typing import List, Dict, Any
+from typing import List
 import math
+
 from src.models import Item, KnapsackState
 
 
@@ -17,10 +18,25 @@ class GreedyNoEviction:
     """Classical online greedy heuristic without eviction recourse."""
 
     def __init__(self, capacity: float = 1.0):
+        """Init.
+        
+        Args:
+            capacity (float):
+        
+        """
         self.capacity = capacity
         self.state = KnapsackState(capacity=capacity, items=[])
 
     def process_sequence(self, sequence: List[Item]) -> KnapsackState:
+        """Worker function for sequence.
+        
+        Args:
+            sequence:
+        
+        Returns:
+            The computed result
+        
+        """
         for item in sequence:
             if self.state.current_weight + item.weight <= self.capacity:
                 self.state.items.append(item)
@@ -34,12 +50,28 @@ class IwamaTaketomiRemovable:
     """
 
     def __init__(self, capacity: float = 1.0, gamma: float = 0.0):
+        """Init.
+        
+        Args:
+            capacity (float):
+            gamma (float):
+        
+        """
         self.capacity = capacity
         self.gamma = gamma
         self.phi = (1.0 + math.sqrt(5.0)) / 2.0
         self.state = KnapsackState(capacity=capacity, items=[], cumulative_penalty=0.0)
 
     def process_sequence(self, sequence: List[Item]) -> KnapsackState:
+        """Worker function for sequence.
+        
+        Args:
+            sequence:
+        
+        Returns:
+            The computed result
+        
+        """
         for item in sequence:
             current_w = self.state.current_weight
             if current_w + item.weight <= self.capacity:
@@ -75,12 +107,29 @@ class StaticThreshold:
     """
 
     def __init__(self, capacity: float = 1.0, predicted_theta: float = 1.0, gamma: float = 0.0):
+        """Init.
+        
+        Args:
+            capacity (float):
+            predicted_theta (float):
+            gamma (float):
+        
+        """
         self.capacity = capacity
         self.predicted_theta = predicted_theta
         self.gamma = gamma
         self.state = KnapsackState(capacity=capacity, items=[], cumulative_penalty=0.0)
 
     def process_sequence(self, sequence: List[Item]) -> KnapsackState:
+        """Worker function for sequence.
+        
+        Args:
+            sequence:
+        
+        Returns:
+            The computed result
+        
+        """
         for item in sequence:
             if item.density < self.predicted_theta:
                 continue
@@ -113,11 +162,27 @@ class FIFOEviction:
     """Standard systems FIFO buffer eviction policy."""
 
     def __init__(self, capacity: float = 1.0, gamma: float = 0.0):
+        """Init.
+        
+        Args:
+            capacity (float):
+            gamma (float):
+        
+        """
         self.capacity = capacity
         self.gamma = gamma
         self.state = KnapsackState(capacity=capacity, items=[], cumulative_penalty=0.0)
 
     def process_sequence(self, sequence: List[Item]) -> KnapsackState:
+        """Worker function for sequence.
+        
+        Args:
+            sequence:
+        
+        Returns:
+            The computed result
+        
+        """
         for item in sequence:
             while self.state.current_weight + item.weight > self.capacity and self.state.items:
                 evicted = self.state.items.pop(0)  # Evict oldest item
