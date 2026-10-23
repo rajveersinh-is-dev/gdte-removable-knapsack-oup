@@ -1,0 +1,14 @@
+[
+  {
+    "workload": "Uniform 2D",
+    "gdte_mean_cr": 1.1176747615281166,
+    "greedy_mean_cr": 1.8454469741682271,
+    "st_mean_cr": 1.1013712485059997
+  },
+  {
+    "workload": "Bimodal 2D",
+    "gdte_mean_cr": 1.1630704299683727,
+    "greedy_mean_cr": 1.781526847198465,
+    "st_mean_cr": 1.1884364962988148
+  }
+]
