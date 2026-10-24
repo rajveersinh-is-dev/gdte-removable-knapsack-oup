@@ -33,3 +33,21 @@ def test_vector_gdte_basic():
     assert len(st.items) == 1
     assert st.items[0].item_id == 3
     assert np.isclose(st.cumulative_penalty, 0.1 * 20.0)
+
+def test_vector_gdte_unnecessary_eviction():
+    caps = np.array([1.0, 1.0])
+    duals = np.array([1.0, 1.0])
+    gdte = VectorGuardedDualThresholdEviction(caps, duals, gamma=0.0, alpha=0.9)
+
+    it1 = VectorItem(1, np.array([0.0, 1.0]), 10.0)
+    it2 = VectorItem(2, np.array([1.0, 0.0]), 20.0)
+
+    gdte.process_sequence([it1, it2])
+
+    arriving = VectorItem(3, np.array([1.0, 0.0]), 100.0)
+    st = gdte.process_sequence([arriving])
+
+    ids = [it.item_id for it in st.items]
+    assert 3 in ids
+    assert 1 in ids
+    assert 2 not in ids

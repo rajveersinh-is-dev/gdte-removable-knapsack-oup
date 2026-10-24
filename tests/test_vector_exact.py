@@ -44,3 +44,21 @@ def test_vector_differential_exact(seed):
     # 3. Compare
     assert float_ids == exact_ids, f"Mismatch in packed sets: float {float_ids} vs exact {exact_ids}"
     assert np.isclose(float_net, float(exact_st.net_value), atol=1e-5)
+
+def test_exact_vector_gdte_unnecessary_eviction():
+    caps = [Fraction(1), Fraction(1)]
+    duals = [Fraction(1), Fraction(1)]
+    gdte = ExactVectorGuardedDualThresholdEviction(caps, duals, gamma=Fraction(0), alpha=Fraction(9, 10))
+
+    it1 = ExactVectorItem(1, [Fraction(0), Fraction(1)], Fraction(10))
+    it2 = ExactVectorItem(2, [Fraction(1), Fraction(0)], Fraction(20))
+
+    gdte.process_sequence([it1, it2])
+
+    arriving = ExactVectorItem(3, [Fraction(1), Fraction(0)], Fraction(100))
+    st = gdte.process_sequence([arriving])
+
+    ids = [it.item_id for it in st.items]
+    assert 3 in ids
+    assert 1 in ids
+    assert 2 not in ids

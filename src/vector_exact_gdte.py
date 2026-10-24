@@ -67,22 +67,33 @@ class ExactVectorGuardedDualThresholdEviction:
         eviction_set_value = Fraction(0)
         can_fit = False
 
-        for it in current_items_sorted:
-            eviction_set.append(it)
-            for j in range(n_dims):
-                eviction_set_weights[j] += it.weights[j]
-            eviction_set_value += it.value
+        # Calculate initial deficit
+        rem_cap = [self.capacities[j] - curr_w[j] for j in range(n_dims)]
+        deficit = [max(Fraction(0), arriving_item.weights[j] - rem_cap[j]) for j in range(n_dims)]
 
-            # check fit
-            f = True
+        for it in current_items_sorted:
+            # Check if evicting this item helps reduce the deficit
+            helps = False
             for j in range(n_dims):
-                rem = self.capacities[j] - curr_w[j]
-                if rem + eviction_set_weights[j] < arriving_item.weights[j]:
-                    f = False
+                if eviction_set_weights[j] < deficit[j] and it.weights[j] > Fraction(0):
+                    helps = True
                     break
-            if f:
-                can_fit = True
-                break
+
+            if helps:
+                eviction_set.append(it)
+                for j in range(n_dims):
+                    eviction_set_weights[j] += it.weights[j]
+                eviction_set_value += it.value
+
+                # check fit
+                f = True
+                for j in range(n_dims):
+                    if eviction_set_weights[j] < deficit[j]:
+                        f = False
+                        break
+                if f:
+                    can_fit = True
+                    break
 
         if not can_fit:
             return

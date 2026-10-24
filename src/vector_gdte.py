@@ -54,7 +54,7 @@ class VectorGuardedDualThresholdEviction:
             return
 
         # Need to find an eviction set. We sort current items by scalarized density ascending (worst first).
-        # We try to greedily remove items until the arriving item fits.
+        # We try to greedily remove items until the arriving item fits, but only remove items that help.
 
         # Sort state items by scalarized density
         current_items_sorted = sorted(
@@ -67,16 +67,25 @@ class VectorGuardedDualThresholdEviction:
         eviction_set_value = 0.0
 
         can_fit = False
+        deficit = np.maximum(0.0, arriving_item.weights - self.state.remaining_capacities)
 
         for it in current_items_sorted:
-            eviction_set.append(it)
-            eviction_set_weights += it.weights
-            eviction_set_value += it.value
+            # Only evict if this item provides capacity in a dimension where we still have a deficit
+            helps = False
+            for j in range(len(self.capacities)):
+                if eviction_set_weights[j] < deficit[j] - eps and it.weights[j] > eps:
+                    helps = True
+                    break
 
-            # Check if it now fits
-            if np.all(self.state.remaining_capacities + eviction_set_weights + eps >= arriving_item.weights):
-                can_fit = True
-                break
+            if helps:
+                eviction_set.append(it)
+                eviction_set_weights += it.weights
+                eviction_set_value += it.value
+
+                # Check if it now fits
+                if np.all(eviction_set_weights >= deficit - eps):
+                    can_fit = True
+                    break
 
         if not can_fit:
             return
