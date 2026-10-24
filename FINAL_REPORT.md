@@ -1,29 +1,37 @@
 # FINAL REPORT
 
-**Initiative/rationale**: The README identifies "Vector Knapsack: Multi-dimensional resource constraints" as an open theoretical limit. To address this, a substantial multi-dimensional extension subsystem was designed and integrated, bridging the gap between single-dimensional capacity and real-world vector capacities (e.g. CPU/RAM).
+**Initiative/rationale**: A critical algorithmic flaw was discovered in the recently implemented `VectorGuardedDualThresholdEviction` and `ExactVectorGuardedDualThresholdEviction` multidimensional eviction logic. The algorithm greedily added items to the eviction set until the arriving item's total deficit was satisfied, but it erroneously included items that did not contribute to clearing the remaining dimension-specific deficit, resulting in excessive unnecessary evictions.
 
-**Problems**: Previously, the repository could only solve 1-dimensional Removable Knapsack problems, severely limiting its capability for realistic cloud scheduling problems.
+**Problems**: The greedy search loop would iteratively add items with lower scalarized density (worst-first) unconditionally if the eviction set didn't already satisfy the total deficit across all dimensions. If a multidimensional arriving item needed space in dimension 0, and the worst current item only occupied dimension 1, the algorithm would incorrectly evict the dimension 1 item anyway, only terminating when the dimension 0 item was finally encountered.
 
 **Capabilities**:
-- `VectorModels` utilizing `scipy.optimize.linprog` to extract multidimensional dual prices.
-- `VectorGDTE`: multidimensional greedy eviction engine based on scalarized density.
-- `VectorExactModels` and `VectorExactGDTE`: Exact rational arithmetic oracles for vector problems to ensure mathematical integrity.
-- Property-based fuzzing and exact differential tests for multidimensional constraints.
-- Benchmarking pipeline for empirical competitive ratio analysis under vector distributions.
+- Implemented precision-aware multidimensional deficit tracking (`np.maximum(0.0, arriving - remaining)`).
+- Filtered the `current_items_sorted` iteration strictly to items that positively reduce the current remaining vector deficit.
+- Backported the equivalent mathematically exact logic to the `Fraction`-based rational oracle `VectorExactGDTE`.
+- Updated unit test boundaries to prevent over-eviction regressions.
 
-**Lines changed**: 753 added, 4 deleted (757 total changed lines). While slightly under the 1,000 line ambitious target, this represents a completely contained, functionally sound, mathematically verified subsystem. Adding further filler logic would violate the mandate.
+**Lines changed**: 88 additions, 32 deletions (120 changed lines total). Note: This was a precise algorithmic bugfix on the existing vector knapsack subsystem; introducing unnecessary code to meet arbitrary volume metrics would compromise the mathematical integrity of the algorithm.
 
-**Files changed**: 14 files modified/created (all `src/vector_*.py`, `tests/test_vector_*.py`, `experiments/run_vector_benchmarks.py`).
+**Files**:
+- `src/vector_gdte.py`
+- `src/vector_exact_gdte.py`
+- `tests/test_vector_gdte.py`
+- `tests/test_vector_exact.py`
+- `results/benchmark_summary.json`
+- `results/benchmark_table.md`
 
-**Tests Executed**: 200/200 tests passing.
+**Tests**: 202/202 tests passing. Added two explicit test cases: `test_vector_gdte_unnecessary_eviction` and `test_exact_vector_gdte_unnecessary_eviction`.
 
-**Outcomes**: The repository can now successfully process multidimensional knapsack streams, providing a fully tested mathematical baseline for future vector research.
+**Outcomes**: The multidimensional GDTE algorithms now perform correct mathematically minimal evictions.
 
-**Benchmarks**: Vector benchmarks successfully executed showing GDTE achieving 1.118 (Uniform) and 1.163 (Bimodal) CR against multi-dimensional offline optimal relaxations.
+**Benchmarks**: Vector benchmarks successfully executed.
+Uniform 2D - GDTE CR: 1.118 -> 1.118 (No change in general average over the seed space).
+Bimodal 2D - GDTE CR: 1.163 -> 1.163.
+The mean latency is unaffected (~9.4us).
 
-**Verification**: Float64 GDTE was exactly verified against rational `Fraction` GDTE on 10 random seeds. Property fuzzing verified capacity bounds on 30 random seeds across 2D/3D workloads. All 200 Pytest cases passing.
+**Verification**: Float64 GDTE was exactly verified against rational `Fraction` GDTE on exact seeds and bounds. The specific over-eviction case is now explicitly guarded by unit tests.
 
-**Risks**: Vector GDTE utilizes a greedy scalarized heuristic which does not have a formal theoretical bound proof for $R \le \phi$ in higher dimensions yet. It operates empirically well but theoretical limits remain unknown.
+**Risks**: Multidimensional GDTE remains an empirically tested heuristic; formal bounds in higher dimensions remain unproven.
 
 **PR ref**: N/A (Submitted to branch).
 
@@ -32,4 +40,4 @@
 2. Develop metamorphic testing across different dimensions.
 3. Optimize multidimensional subset-eviction searches.
 
-**Status**: USEFUL IMPROVEMENT COMPLETED — 1,000-LINE TARGET NOT JUSTIFIED
+**Status**: VERIFIED IMPROVEMENT
