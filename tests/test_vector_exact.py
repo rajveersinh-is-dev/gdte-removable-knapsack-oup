@@ -11,13 +11,17 @@ from src.vector_exact_models import ExactVectorItem
 from src.vector_exact_gdte import ExactVectorGuardedDualThresholdEviction
 from src.vector_trace_generator import generate_vector_uniform_trace
 
+from src.vector_models import solve_fractional_vector_knapsack_opt
+from src.vector_exact_models import solve_exact_fractional_vector_knapsack_opt
+
 @pytest.mark.parametrize("seed", list(range(300, 310)))
 def test_vector_differential_exact(seed):
     trace = generate_vector_uniform_trace(n_items=20, n_dims=2, seed=seed)
     caps = np.array([1.0, 1.0])
-    # Mock duals for deterministic test
-    duals = np.array([1.5, 2.5])
     gamma = 0.05
+
+    # Use real optimal duals
+    _, duals, _ = solve_fractional_vector_knapsack_opt(trace, caps)
 
     # 1. Run float64
     gdte = VectorGuardedDualThresholdEviction(caps, duals, gamma=gamma)
@@ -34,7 +38,18 @@ def test_vector_differential_exact(seed):
             Fraction(it.value).limit_denominator(10**6)
         ))
     exact_caps = [Fraction(1), Fraction(1)]
-    exact_duals = [Fraction(15, 10), Fraction(25, 10)]
+
+    # 2.5 Exact fractional knapsack solver to get exact duals
+    exact_trace = []
+    for it in trace:
+        exact_trace.append(ExactVectorItem(
+            it.item_id,
+            [Fraction(it.weights[0]).limit_denominator(10**6), Fraction(it.weights[1]).limit_denominator(10**6)],
+            Fraction(it.value).limit_denominator(10**6)
+        ))
+
+    _, exact_duals, _ = solve_exact_fractional_vector_knapsack_opt(exact_trace, exact_caps)
+
     exact_gamma = Fraction(5, 100)
 
     exact_gdte = ExactVectorGuardedDualThresholdEviction(exact_caps, exact_duals, exact_gamma)
