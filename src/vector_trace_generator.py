@@ -25,6 +25,40 @@ def generate_vector_uniform_trace(
     return trace
 
 
+def generate_vector_pareto_trace(
+    n_items: int = 100,
+    n_dims: int = 2,
+    seed: int = 42
+) -> List[VectorItem]:
+    """Generates items with Pareto-distributed weights (cloud-like workload)."""
+    np.random.seed(seed)
+    trace = []
+    for i in range(1, n_items + 1):
+        # Pareto distribution for weights, shifted and scaled
+        weights = (np.random.pareto(a=2.0, size=n_dims) + 1.0) * 0.02
+        weights = np.clip(weights, 0.01, 0.5) # bound the sizes
+
+        density = np.random.uniform(0.5, 5.0)
+        value = density * np.mean(weights)
+        trace.append(VectorItem(i, weights, value))
+    return trace
+
+
+def generate_vector_proportional_trace(
+    n_items: int = 100,
+    n_dims: int = 2,
+    seed: int = 42
+) -> List[VectorItem]:
+    """Generates items where value is strictly proportional to total weight (density = 1)."""
+    np.random.seed(seed)
+    trace = []
+    for i in range(1, n_items + 1):
+        weights = np.random.uniform(0.01, 0.2, size=n_dims)
+        value = float(np.sum(weights)) # Value proportional to sum of resources
+        trace.append(VectorItem(i, weights, value))
+    return trace
+
+
 def generate_vector_bimodal_trace(
     n_items: int = 100,
     n_dims: int = 2,
