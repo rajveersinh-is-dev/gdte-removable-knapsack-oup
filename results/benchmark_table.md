@@ -24,10 +24,10 @@
 
 ### 3. In-Process Hardware Performance Counter Profiling
 
-- **Mean Per-Item Servicing Latency:** 9.443 $\mu$s
-- **Standard Deviation:** 0.158 $\mu$s
-- **50th Percentile (Median):** 9.401 $\mu$s
-- **95th Percentile:** 9.761 $\mu$s
-- **99th Percentile:** 9.867 $\mu$s
+- **Mean Per-Item Servicing Latency:** 9.417 $\mu$s
+- **Standard Deviation:** 0.099 $\mu$s
+- **50th Percentile (Median):** 9.407 $\mu$s
+- **95th Percentile:** 9.558 $\mu$s
+- **99th Percentile:** 9.715 $\mu$s
 - **Warmup Iterations (Discarded):** 5
 - **Timed Iterations:** 30 replicates $\times$ 1000 items

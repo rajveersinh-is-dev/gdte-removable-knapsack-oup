@@ -229,11 +229,11 @@
     }
   ],
   "latency_benchmark": {
-    "mean_latency_us": 9.442527733333334,
-    "std_latency_us": 0.15775857061703163,
-    "p50_latency_us": 9.4012985,
-    "p95_latency_us": 9.76110085,
-    "p99_latency_us": 9.867173600000001,
+    "mean_latency_us": 9.416714166666669,
+    "std_latency_us": 0.0989437071110246,
+    "p50_latency_us": 9.407125999999998,
+    "p95_latency_us": 9.5583519,
+    "p99_latency_us": 9.715344479999999,
     "n_replicates": 30,
     "items_per_replicate": 1000
   }

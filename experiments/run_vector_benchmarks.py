@@ -44,7 +44,7 @@ def run_single_vector_benchmark(
     cr_greedy = opt_val / max(1e-9, st_greedy.net_value)
 
     # Static Threshold
-    st_algo = VectorStaticThreshold(caps, duals, threshold=1.0)
+    st_algo = VectorStaticThreshold(caps, true_duals, threshold=1.0)
     st_st = st_algo.process_sequence(trace)
     cr_st = opt_val / max(1e-9, st_st.net_value)
 
