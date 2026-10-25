@@ -28,3 +28,8 @@ venv/
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# Results and figures
+figures/*.png
+results/*.json
+results/*.md
