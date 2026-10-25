@@ -1,66 +1,148 @@
 """
-Exact Branch-and-Bound algorithm for multi-dimensional knapsack.
-Uses rational arithmetic to prevent floating point inaccuracies.
+Exact Branch-and-Bound Solvers using rational arithmetic.
+
+This module provides exact discrete 0/1 offline optimal solvers for scalar and
+multi-dimensional knapsack problems, using `fractions.Fraction` to guarantee
+computational integrity in the presence of precision-sensitive boundaries.
 """
-from typing import List, Tuple, Optional
+
 from fractions import Fraction
-from src.vector_exact_models import ExactVectorItem, solve_exact_fractional_vector_knapsack_opt
+from typing import List, Tuple
+from src.exact_models import ExactItem
+from src.vector_exact_models import ExactVectorItem
 
-class ExactBranchAndBound:
-    def __init__(self, items: List[ExactVectorItem], capacities: List[Fraction]):
-        # Sort items by some heuristic, e.g., value density.
-        # Since it's multi-dimensional, we can sort by value / sum(weights)
-        self.items = sorted(
-            items,
-            key=lambda it: float(it.value) / max(1e-9, sum(float(w) for w in it.weights)),
-            reverse=True
-        )
-        self.capacities = capacities
-        self.best_val = Fraction(0)
-        self.best_items = []
-        self.n_dims = len(capacities)
-        self.nodes_explored = 0
 
-    def solve(self) -> Tuple[Fraction, List[ExactVectorItem]]:
-        self._dfs(0, Fraction(0), [Fraction(0)] * self.n_dims, [])
-        return self.best_val, self.best_items
+def solve_bb_exact_scalar(items: List[ExactItem], capacity: Fraction) -> Fraction:
+    """
+    Computes the exact discrete 0/1 offline optimal value for scalar knapsack
+    using depth-first branch-and-bound with rational arithmetic.
+    """
+    # Sort items by value density descending for faster bounding and packing
+    sorted_items = sorted(items, key=lambda it: it.density, reverse=True)
+    n = len(sorted_items)
 
-    def _dfs(self, item_idx: int, current_val: Fraction, current_weights: List[Fraction], selected_items: List[ExactVectorItem]):
-        self.nodes_explored += 1
+    best_value = Fraction(0)
 
-        if item_idx == len(self.items):
-            if current_val > self.best_val:
-                self.best_val = current_val
-                self.best_items = list(selected_items)
+    def get_bound(idx: int, current_weight: Fraction, current_value: Fraction) -> Fraction:
+        bound_value = current_value
+        rem_cap = capacity - current_weight
+
+        for i in range(idx, n):
+            it = sorted_items[i]
+            if it.weight <= rem_cap:
+                rem_cap -= it.weight
+                bound_value += it.value
+            else:
+                bound_value += it.value * (rem_cap / it.weight)
+                break
+        return bound_value
+
+    def branch(idx: int, current_weight: Fraction, current_value: Fraction):
+        nonlocal best_value
+
+        if current_weight > capacity:
             return
 
-        # Calculate fractional bound using remaining capacities and remaining items
-        rem_caps = [self.capacities[j] - current_weights[j] for j in range(self.n_dims)]
-        rem_items = self.items[item_idx:]
+        if current_value > best_value:
+            best_value = current_value
 
-        frac_val, _, _ = solve_exact_fractional_vector_knapsack_opt(rem_items, rem_caps)
-        upper_bound = current_val + frac_val
+        if idx >= n:
+            return
 
-        if upper_bound <= self.best_val:
-            return  # Prune
+        bound = get_bound(idx, current_weight, current_value)
+        if bound <= best_value:
+            return
 
-        # Branch 1: Include item (if it fits)
-        item = self.items[item_idx]
-        fits = True
-        for j in range(self.n_dims):
-            if current_weights[j] + item.weights[j] > self.capacities[j]:
-                fits = False
-                break
-
-        if fits:
-            new_weights = [current_weights[j] + item.weights[j] for j in range(self.n_dims)]
-            selected_items.append(item)
-            self._dfs(item_idx + 1, current_val + item.value, new_weights, selected_items)
-            selected_items.pop()
+        # Branch 1: Include item
+        it = sorted_items[idx]
+        branch(idx + 1, current_weight + it.weight, current_value + it.value)
 
         # Branch 2: Exclude item
-        self._dfs(item_idx + 1, current_val, current_weights, selected_items)
+        branch(idx + 1, current_weight, current_value)
 
-def solve_exact_discrete_knapsack_bb(items: List[ExactVectorItem], capacities: List[Fraction]) -> Tuple[Fraction, List[ExactVectorItem]]:
-    bb = ExactBranchAndBound(items, capacities)
-    return bb.solve()
+    branch(0, Fraction(0), Fraction(0))
+    return best_value
+
+
+def solve_bb_exact_vector(items: List[ExactVectorItem], capacities: List[Fraction]) -> Fraction:
+    """
+    Computes the exact discrete 0/1 offline optimal value for multi-dimensional knapsack
+    using depth-first branch-and-bound with rational arithmetic.
+    """
+    n = len(items)
+    n_dims = len(capacities)
+
+    best_value = Fraction(0)
+
+    # Pre-sort items based on sum of weights as a simple heuristic for ordering
+    # (could use LP duals for density, but sum of weights is fast)
+    def sum_weights_density(item: ExactVectorItem) -> Fraction:
+        sum_w = sum(item.weights)
+        if sum_w == Fraction(0):
+            return Fraction(10**20)
+        return item.value / sum_w
+
+    sorted_items = sorted(items, key=sum_weights_density, reverse=True)
+
+    def get_bound(idx: int, current_weights: List[Fraction], current_value: Fraction) -> Fraction:
+        # Calculate independent 1D Dantzig bounds for each dimension and take the minimum
+        min_bound = None
+
+        for d in range(n_dims):
+            rem_cap = capacities[d] - current_weights[d]
+            bound_val = current_value
+
+            # Sort remaining items by density in dimension d
+            rem_items = sorted_items[idx:]
+
+            def dim_density(it: ExactVectorItem) -> Fraction:
+                w = it.weights[d]
+                if w == Fraction(0):
+                    return Fraction(10**20)
+                return it.value / w
+
+            dim_sorted_items = sorted(rem_items, key=dim_density, reverse=True)
+
+            for it in dim_sorted_items:
+                w = it.weights[d]
+                if w <= rem_cap:
+                    rem_cap -= w
+                    bound_val += it.value
+                else:
+                    if w > Fraction(0):
+                        bound_val += it.value * (rem_cap / w)
+                    break
+
+            if min_bound is None or bound_val < min_bound:
+                min_bound = bound_val
+
+        return min_bound if min_bound is not None else current_value
+
+    def branch(idx: int, current_weights: List[Fraction], current_value: Fraction):
+        nonlocal best_value
+
+        for d in range(n_dims):
+            if current_weights[d] > capacities[d]:
+                return
+
+        if current_value > best_value:
+            best_value = current_value
+
+        if idx >= n:
+            return
+
+        bound = get_bound(idx, current_weights, current_value)
+        if bound <= best_value:
+            return
+
+        it = sorted_items[idx]
+
+        # Branch 1: Include item
+        new_weights = [current_weights[d] + it.weights[d] for d in range(n_dims)]
+        branch(idx + 1, new_weights, current_value + it.value)
+
+        # Branch 2: Exclude item
+        branch(idx + 1, current_weights, current_value)
+
+    branch(0, [Fraction(0)] * n_dims, Fraction(0))
+    return best_value
