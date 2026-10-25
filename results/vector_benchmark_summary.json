@@ -1,14 +1,93 @@
-[
-  {
-    "workload": "Uniform 2D",
-    "gdte_mean_cr": 1.1176747615281166,
-    "greedy_mean_cr": 1.8454469741682271,
-    "st_mean_cr": 1.1013712485059997
+{
+  "workloads": {
+    "Uniform": {
+      "gdte_mean_cr": 1.1176747615281166,
+      "greedy_mean_cr": 1.8454469741682271,
+      "st_mean_cr": 1.1013712485059997
+    },
+    "Bimodal": {
+      "gdte_mean_cr": 1.167176259762924,
+      "greedy_mean_cr": 1.799947487209699,
+      "st_mean_cr": 1.1631885515087705
+    },
+    "Pareto": {
+      "gdte_mean_cr": 1.0895726841532232,
+      "greedy_mean_cr": 1.4915249476232473,
+      "st_mean_cr": 1.0885659089858526
+    },
+    "Proportional": {
+      "gdte_mean_cr": 1.059235911202756,
+      "greedy_mean_cr": 1.0686775566054607,
+      "st_mean_cr": 1.1843013969019598
+    }
   },
-  {
-    "workload": "Bimodal 2D",
-    "gdte_mean_cr": 1.1630704299683727,
-    "greedy_mean_cr": 1.781526847198465,
-    "st_mean_cr": 1.1884364962988148
+  "error_curve": [
+    {
+      "scaling": 0.1,
+      "mean_eta": 0.8999999999999998,
+      "mean_cr": 1.2147091704334687
+    },
+    {
+      "scaling": 0.5,
+      "mean_eta": 0.5,
+      "mean_cr": 1.2177642793133585
+    },
+    {
+      "scaling": 1.0,
+      "mean_eta": 0.0,
+      "mean_cr": 1.1215548220685632
+    },
+    {
+      "scaling": 2.0,
+      "mean_eta": 0.5,
+      "mean_cr": 1.2147091704334687
+    },
+    {
+      "scaling": 5.0,
+      "mean_eta": 0.8000000000000003,
+      "mean_cr": 1.2147091704334687
+    },
+    {
+      "scaling": 10.0,
+      "mean_eta": 0.8999999999999998,
+      "mean_cr": 1.2147091704334687
+    }
+  ],
+  "penalty_curve": [
+    {
+      "gamma": 0.0,
+      "theoretical_mu": 1.618033988749895,
+      "observed_mean_cr": 1.2147091704334687,
+      "observed_max_cr": 1.6557125732429911
+    },
+    {
+      "gamma": 0.1,
+      "theoretical_mu": 1.661895003862225,
+      "observed_mean_cr": 1.2768308685833938,
+      "observed_max_cr": 1.6688862496305632
+    },
+    {
+      "gamma": 0.3,
+      "theoretical_mu": 1.7449899597988732,
+      "observed_mean_cr": 1.3269048989188015,
+      "observed_max_cr": 1.695872669991234
+    },
+    {
+      "gamma": 0.5,
+      "theoretical_mu": 1.8228756555322954,
+      "observed_mean_cr": 1.3839979046493973,
+      "observed_max_cr": 1.7554469779105508
+    },
+    {
+      "gamma": 0.8,
+      "theoretical_mu": 1.9317821063276353,
+      "observed_mean_cr": 1.4385018229099422,
+      "observed_max_cr": 1.7875210452927948
+    }
+  ],
+  "latency": {
+    "mean_latency_us": 78.86944563333333,
+    "std_latency_us": 5.372181039438367,
+    "p95_latency_us": 93.07134764999999
   }
-]
+}
