@@ -44,6 +44,6 @@ This document provides a transparent, rigorous audit of the assumptions, boundar
 ## 5. Non-Stationary and Distribution Shift Dynamics
 
 ### 5.1 Static Prediction vs. Time-Varying Clearing Prices
-- GDTE utilizes a static threshold prediction $\hat{\theta}$ representing the aggregate clearing density of the sequence.
-- If the arrival process is non-stationary—featuring multiple distinct phases with shifting clearing densities $\theta_1^*, \theta_2^*, \dots$—a single static prediction $\hat{\theta}$ will experience high error in at least some phases.
-- Extending GDTE with online bandit tracking or sliding-window meta-learning represents an important direction for future research.
+- GDTE natively utilizes a static threshold prediction $\hat{\theta}$.
+- If the arrival process is highly non-stationary—featuring distinct phases with shifting densities—a static prediction will fail to secure optimal consistency across all phases.
+- **Resolution:** This limitation has been mitigated via the introduction of the `ShadowEnsembleGDTE` subsystem, which maintains $K$ virtual shadow knapsacks across a candidate prediction grid and routes physical admissions dynamically via Follow-The-Leader tracking, recovering high consistency under abrupt distribution shifts.

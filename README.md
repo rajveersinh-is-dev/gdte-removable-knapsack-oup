@@ -131,6 +131,9 @@ tectonic paper/main.tex
 
 ---
 
+
+### 5.1 Shadow Ensemble Dynamic Subsystem
+To handle highly non-stationary sequences with shifting clearing prices (e.g. concept drift), the codebase implements a novel **Shadow Ensemble GDTE** (`src/dynamic_gdte.py`). This extension maintains $K$ virtual shadow knapsacks operating under different predictions and employs a Follow-The-Leader meta-algorithm to continuously route admissions dynamically, preserving robustness while substantially improving performance across discontinuous workload phases.
 ## 5. Known Scientific Limitations
 1. **Discretization Gap:** Strict $1.000$-consistency is an asymptotic limit ($w_{\max} \to 0$); finite item sizes yield $1 + w_{\max}/B$ consistency.
 2. **Indivisible Giant Items:** If an initial item occupies $\ge 0.95 B$, micro-items cannot individually evict it unless resource slicing is enabled.
