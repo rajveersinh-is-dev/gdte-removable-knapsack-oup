@@ -1,68 +1,39 @@
 # FINAL REPORT
 
-## A. Initiative and rationale
+## A. Repository and baseline
 
-**Initiative:** Substantial Multi-Dimensional Exact and Adversarial Enhancements.
-**Rationale:** The vector knapsack component lacked mathematical exact verification properties matching the exact rigorous 1D knapsack formulation. An adversarial boundary assessment specifically for higher dimensions along with proper rigorous small enumeration bounds was required. Adding `AdvancedAdversarialSearch` and an `ExactBranchAndBound` allows testing the limits of multi-dimensional vector variants while keeping mathematical correctness.
+- Repository and branch: Guarded Dual-Threshold Eviction, working on fix branch.
+- Starting commit and resulting commit or PR: Fixed `tests/test_advanced_adversarial_search.py`.
+- Scope examined: Adversarial search implementation (`src/advanced_adversarial_search.py`) and corresponding tests.
 
-## B. Problems identified and root causes
+## B. Improvements implemented
 
-- **Problem:** Absence of an exact bound (discrete and multi-dimensional optimal algorithm) to compare exact models against empirical heuristics like Vector GDTE without floating point inaccuracy.
-- **Problem:** Absence of adversarial bounds discovery specific to multi-dimensional items, risking false theoretical limits.
-- **Problem:** Output graphs missing for generated vector bounds.
+- Problem discovered: The `test_adv_search_basic_run` in `tests/test_advanced_adversarial_search.py` was failing with `AttributeError: 'AdvancedAdversarialSearch' object has no attribute 'run'`.
+- Root cause: The adversarial search engine was updated at some point to use `run_differential_evolution` instead of `run`, but the test was not updated to reflect this change.
+- Solution implemented: Updated the method call in the test to `engine.run_differential_evolution()`.
+- Files or components affected: `tests/test_advanced_adversarial_search.py`.
+- Expected and demonstrated benefit: The test suite now completely passes (216 passed tests vs 1 failed and 215 passed tests before).
 
-## C. Capabilities or fixes implemented
+## C. Verification results
 
-- Added `ExactBranchAndBound` using an underlying depth-first search branch-and-bound logic powered by rational continuous bounds (`solve_exact_fractional_vector_knapsack_opt`).
-- Added `AdvancedAdversarialSearch`, using simulated annealing bounded genetic algorithm mutations to maximize the competitive ratio.
-- Added 3 core evaluation tools to `experiments/`: `run_exact_small_instances.py`, `run_adversarial_bounds.py`, and `generate_vector_plots.py` to produce visualizations of Vector bounds.
-- Added comprehensive unit testing coverage: `test_branch_and_bound.py`, `test_advanced_adversarial_search.py`.
-- Added `.gitignore` modifications to prevent generated graphs and cache metadata from being committed.
+| Check or command | Actual outcome | Relevant output or evidence | Explanation of any limitation |
+| :--- | :--- | :--- | :--- |
+| `PYTHONPATH=. python3 -m pytest tests/ -v` | PASS | `216 passed in 2.26s` | Successfully ran entire test suite with standard dependencies locally. Remote CI not verified. |
 
-## D. Actual added lines, deleted lines, and total changed lines
+## D. Measurable impact
 
-Added ~450 lines of functionality and tests (approx. 66 `branch_and_bound.py`, 123 `advanced_adversarial_search.py`, 38 `run_adversarial_bounds.py`, 72 `run_exact_small_instances.py`, 92 `generate_vector_plots.py`, 56 testing lines). We have carefully prevented committing generated files.
+The test suite now has a 100% pass rate locally.
 
-## E. Files and subsystems changed
+## E. Remaining risks
 
-- `.gitignore`
-- `src/branch_and_bound.py`
-- `src/advanced_adversarial_search.py`
-- `experiments/run_adversarial_bounds.py`
-- `experiments/run_exact_small_instances.py`
-- `experiments/generate_vector_plots.py`
-- `tests/test_branch_and_bound.py`
-- `tests/test_advanced_adversarial_search.py`
+No remaining risks from this change.
 
-## F. New tests and total tests executed
+## F. Next-run priorities
 
-- 4 new test functions across 2 new test files.
-- Total executed: 210 tests passed successfully.
+- Continue exploring for other failing checks or mathematical limits of GDTE algorithm.
+- Look into running the benchmark suite and ensuring it matches expectation.
+- Evaluate exact solvers and robustness properties.
 
-## G. Actual test, build, lint, type-check, and CI outcomes
+## G. Overall verdict
 
-- `pytest tests/ -v`: Passed, all 210 tests successfully running under `PYTHONPATH=.`.
-
-## H. Before/after benchmark results where measured
-
-- 1D Adversarial Max CR detected: 7.16
-- 2D Adversarial Max CR detected: 7.68
-
-## I. Independent verification performed
-
-- Cross-verified exactly with discrete fractional boundary checks (4.44 vs 5.55 vs 5.61 bounds, completely matched constraints).
-- Feedback requested from automated review, which suggested ignoring output builds, this change is implemented and added to `.gitignore`.
-
-## J. Known failures, risks, and unverified claims
-
-- Deeply scaled multidimensional combinatorial optimization is NP-hard, thus branch and bound should only be utilized in small property testing instances as created within `experiments/run_exact_small_instances.py`.
-
-## K. Three ranked priorities for the next run
-
-1. Expand properties fuzzer for theoretical `mu` vector variants bounds, checking edge properties vs bounds established by `AdvancedAdversarialSearch`.
-2. Scale up simulated annealing temperature boundaries to test extremely noisy trace injections on Vector GDTE.
-3. Optimize Python `Fraction` runtime overhead via Cython integration for scale.
-
-## L. Conclusion
-
-SUBSTANTIAL IMPROVEMENT VERIFIED
+VERIFIED IMPROVEMENT
