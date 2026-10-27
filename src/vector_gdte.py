@@ -39,19 +39,19 @@ class VectorGuardedDualThresholdEviction:
 
     def process_sequence(self, sequence: List[VectorItem]) -> VectorKnapsackState:
         for item in sequence:
-            self._handle_arrival(item)
+            self.process_item(item)
         return self.state
 
-    def _handle_arrival(self, arriving_item: VectorItem):
+    def process_item(self, arriving_item: VectorItem) -> bool:
         eps = 1e-10
         # If it physically cannot fit even if empty
         if np.any(arriving_item.weights > self.capacities + eps):
-            return
+            return False
 
         # Check if it fits without eviction
         if np.all(self.state.remaining_capacities + eps >= arriving_item.weights):
             self.state.items.append(arriving_item)
-            return
+            return True
 
         # Need to find an eviction set. We sort current items by scalarized density ascending (worst first).
         # We try to greedily remove items until the arriving item fits, but only remove items that help.
@@ -88,7 +88,7 @@ class VectorGuardedDualThresholdEviction:
                     break
 
         if not can_fit:
-            return
+            return False
 
         # Check eviction conditions
         is_arriving_core = self._is_core(arriving_item)
@@ -112,3 +112,6 @@ class VectorGuardedDualThresholdEviction:
                 self.state.items.remove(it)
             self.state.items.append(arriving_item)
             self.state.cumulative_penalty += self.gamma * eviction_set_value
+            return True
+
+        return False

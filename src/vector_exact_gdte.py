@@ -33,16 +33,16 @@ class ExactVectorGuardedDualThresholdEviction:
 
     def process_sequence(self, sequence: List[ExactVectorItem]) -> ExactVectorKnapsackState:
         for item in sequence:
-            self._handle_arrival(item)
+            self.process_item(item)
         return self.state
 
-    def _handle_arrival(self, arriving_item: ExactVectorItem):
+    def process_item(self, arriving_item: ExactVectorItem) -> bool:
         n_dims = len(self.capacities)
 
         # Check absolute fit
         for j in range(n_dims):
             if arriving_item.weights[j] > self.capacities[j]:
-                return
+                return False
 
         # Check immediate fit
         curr_w = self.state.current_weights
@@ -54,7 +54,7 @@ class ExactVectorGuardedDualThresholdEviction:
 
         if fits:
             self.state.items.append(arriving_item)
-            return
+            return True
 
         # Eviction logic
         current_items_sorted = sorted(
@@ -96,7 +96,7 @@ class ExactVectorGuardedDualThresholdEviction:
                     break
 
         if not can_fit:
-            return
+            return False
 
         is_arriving_core = self._is_core(arriving_item)
         all_fallback = all(not self._is_core(it) for it in eviction_set)
@@ -114,3 +114,6 @@ class ExactVectorGuardedDualThresholdEviction:
                 self.state.items.remove(it)
             self.state.items.append(arriving_item)
             self.state.cumulative_penalty += self.gamma * eviction_set_value
+            return True
+
+        return False
