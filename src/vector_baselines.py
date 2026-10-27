@@ -14,11 +14,16 @@ class VectorGreedyNoEviction:
         self.state = VectorKnapsackState(capacities=self.capacities.copy(), items=[])
 
     def process_sequence(self, sequence: List[VectorItem]) -> VectorKnapsackState:
-        eps = 1e-10
         for item in sequence:
-            if np.all(self.state.remaining_capacities + eps >= item.weights):
-                self.state.items.append(item)
+            self.process_item(item)
         return self.state
+
+    def process_item(self, item: VectorItem) -> bool:
+        eps = 1e-10
+        if np.all(self.state.remaining_capacities + eps >= item.weights):
+            self.state.items.append(item)
+            return True
+        return False
 
 
 class VectorStaticThreshold:
@@ -30,9 +35,14 @@ class VectorStaticThreshold:
         self.state = VectorKnapsackState(capacities=self.capacities.copy(), items=[])
 
     def process_sequence(self, sequence: List[VectorItem]) -> VectorKnapsackState:
-        eps = 1e-10
         for item in sequence:
-            if item.scalarized_density(self.dual_prices) >= self.threshold:
-                if np.all(self.state.remaining_capacities + eps >= item.weights):
-                    self.state.items.append(item)
+            self.process_item(item)
         return self.state
+
+    def process_item(self, item: VectorItem) -> bool:
+        eps = 1e-10
+        if item.scalarized_density(self.dual_prices) >= self.threshold:
+            if np.all(self.state.remaining_capacities + eps >= item.weights):
+                self.state.items.append(item)
+                return True
+        return False

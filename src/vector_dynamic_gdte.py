@@ -72,30 +72,31 @@ class VectorShadowEnsembleGDTE:
 
     def process_sequence(self, sequence: List[VectorItem]) -> VectorKnapsackState:
         for item in sequence:
-            self._handle_arrival(item)
+            self.process_item(item)
         return self.physical_gdte.state
 
-    def _handle_arrival(self, item: VectorItem):
+    def process_item(self, item: VectorItem) -> bool:
         """
         Processes a single vector item across shadows and the physical instance.
         """
         # 1. Update all shadows
         for shadow in self.shadows:
-            shadow._handle_arrival(item)
+            shadow.process_item(item)
 
         # 2. Update physical instance's prediction dynamically
         best_prices = self._select_best_prices()
         self.physical_gdte.predicted_dual_prices = best_prices
 
         # 3. Process item physically
-        # (Assuming _handle_arrival processes and modifies the internal state)
-        self.physical_gdte._handle_arrival(item)
+        accepted = self.physical_gdte.process_item(item)
 
         self.history.append({
             "item_id": item.item_id,
             "chosen_dual_prices": best_prices,
             "physical_net_value": self.physical_gdte.state.net_value
         })
+
+        return accepted
 
     @property
     def state(self) -> VectorKnapsackState:
