@@ -20,10 +20,16 @@ class GreedyNoEviction:
         self.capacity = capacity
         self.state = KnapsackState(capacity=capacity, items=[])
 
+    def process_item(self, item: Item) -> bool:
+        """Processes a single item online."""
+        if self.state.current_weight + item.weight <= self.capacity + 1e-12:
+            self.state.items.append(item)
+            return True
+        return False
+
     def process_sequence(self, sequence: List[Item]) -> KnapsackState:
         for item in sequence:
-            if self.state.current_weight + item.weight <= self.capacity + 1e-12:
-                self.state.items.append(item)
+            self.process_item(item)
         return self.state
 
 
@@ -39,31 +45,38 @@ class IwamaTaketomiRemovable:
         self.phi = (1.0 + math.sqrt(5.0)) / 2.0
         self.state = KnapsackState(capacity=capacity, items=[], cumulative_penalty=0.0)
 
+    def process_item(self, item: Item) -> bool:
+        """Processes a single item online."""
+        current_w = self.state.current_weight
+        if current_w + item.weight <= self.capacity + 1e-12:
+            self.state.items.append(item)
+            return True
+        else:
+            overflow = (current_w + item.weight) - self.capacity
+            sorted_candidates = sorted(self.state.items, key=lambda it: it.density)
+            eviction_set = []
+            eviction_w = 0.0
+            eviction_v = 0.0
+            for cand in sorted_candidates:
+                eviction_set.append(cand)
+                eviction_w += cand.weight
+                eviction_v += cand.value
+                if eviction_w >= overflow - 1e-12:
+                    break
+
+            if eviction_w >= overflow - 1e-12:
+                threshold = (self.phi + self.gamma) * eviction_v
+                if item.value >= threshold:
+                    evicted_ids = {e.item_id for e in eviction_set}
+                    self.state.items = [it for it in self.state.items if it.item_id not in evicted_ids]
+                    self.state.items.append(item)
+                    self.state.cumulative_penalty += self.gamma * eviction_v
+                    return True
+        return False
+
     def process_sequence(self, sequence: List[Item]) -> KnapsackState:
         for item in sequence:
-            current_w = self.state.current_weight
-            if current_w + item.weight <= self.capacity + 1e-12:
-                self.state.items.append(item)
-            else:
-                overflow = (current_w + item.weight) - self.capacity
-                sorted_candidates = sorted(self.state.items, key=lambda it: it.density)
-                eviction_set = []
-                eviction_w = 0.0
-                eviction_v = 0.0
-                for cand in sorted_candidates:
-                    eviction_set.append(cand)
-                    eviction_w += cand.weight
-                    eviction_v += cand.value
-                    if eviction_w >= overflow - 1e-12:
-                        break
-
-                if eviction_w >= overflow - 1e-12:
-                    threshold = (self.phi + self.gamma) * eviction_v
-                    if item.value >= threshold:
-                        evicted_ids = {e.item_id for e in eviction_set}
-                        self.state.items = [it for it in self.state.items if it.item_id not in evicted_ids]
-                        self.state.items.append(item)
-                        self.state.cumulative_penalty += self.gamma * eviction_v
+            self.process_item(item)
         return self.state
 
 
@@ -80,32 +93,39 @@ class StaticThreshold:
         self.gamma = gamma
         self.state = KnapsackState(capacity=capacity, items=[], cumulative_penalty=0.0)
 
+    def process_item(self, item: Item) -> bool:
+        """Processes a single item online."""
+        if item.density < self.predicted_theta:
+            return False
+
+        current_w = self.state.current_weight
+        if current_w + item.weight <= self.capacity + 1e-12:
+            self.state.items.append(item)
+            return True
+        else:
+            overflow = (current_w + item.weight) - self.capacity
+            sorted_candidates = sorted(self.state.items, key=lambda it: it.density)
+            eviction_set = []
+            eviction_w = 0.0
+            eviction_v = 0.0
+            for cand in sorted_candidates:
+                eviction_set.append(cand)
+                eviction_w += cand.weight
+                eviction_v += cand.value
+                if eviction_w >= overflow - 1e-12:
+                    break
+
+            if eviction_w >= overflow - 1e-12 and item.value > (1.0 + self.gamma) * eviction_v:
+                evicted_ids = {e.item_id for e in eviction_set}
+                self.state.items = [it for it in self.state.items if it.item_id not in evicted_ids]
+                self.state.items.append(item)
+                self.state.cumulative_penalty += self.gamma * eviction_v
+                return True
+        return False
+
     def process_sequence(self, sequence: List[Item]) -> KnapsackState:
         for item in sequence:
-            if item.density < self.predicted_theta:
-                continue
-
-            current_w = self.state.current_weight
-            if current_w + item.weight <= self.capacity + 1e-12:
-                self.state.items.append(item)
-            else:
-                overflow = (current_w + item.weight) - self.capacity
-                sorted_candidates = sorted(self.state.items, key=lambda it: it.density)
-                eviction_set = []
-                eviction_w = 0.0
-                eviction_v = 0.0
-                for cand in sorted_candidates:
-                    eviction_set.append(cand)
-                    eviction_w += cand.weight
-                    eviction_v += cand.value
-                    if eviction_w >= overflow - 1e-12:
-                        break
-
-                if eviction_w >= overflow - 1e-12 and item.value > (1.0 + self.gamma) * eviction_v:
-                    evicted_ids = {e.item_id for e in eviction_set}
-                    self.state.items = [it for it in self.state.items if it.item_id not in evicted_ids]
-                    self.state.items.append(item)
-                    self.state.cumulative_penalty += self.gamma * eviction_v
+            self.process_item(item)
         return self.state
 
 
@@ -117,12 +137,18 @@ class FIFOEviction:
         self.gamma = gamma
         self.state = KnapsackState(capacity=capacity, items=[], cumulative_penalty=0.0)
 
+    def process_item(self, item: Item) -> bool:
+        """Processes a single item online."""
+        while self.state.current_weight + item.weight > self.capacity + 1e-12 and self.state.items:
+            evicted = self.state.items.pop(0)  # Evict oldest item
+            self.state.cumulative_penalty += self.gamma * evicted.value
+
+        if self.state.current_weight + item.weight <= self.capacity + 1e-12:
+            self.state.items.append(item)
+            return True
+        return False
+
     def process_sequence(self, sequence: List[Item]) -> KnapsackState:
         for item in sequence:
-            while self.state.current_weight + item.weight > self.capacity + 1e-12 and self.state.items:
-                evicted = self.state.items.pop(0)  # Evict oldest item
-                self.state.cumulative_penalty += self.gamma * evicted.value
-
-            if self.state.current_weight + item.weight <= self.capacity + 1e-12:
-                self.state.items.append(item)
+            self.process_item(item)
         return self.state
