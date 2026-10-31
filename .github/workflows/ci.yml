@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
 
     steps:
     - uses: actions/checkout@v4
@@ -38,3 +38,4 @@ jobs:
         PYTHONPATH=. python experiments/run_vector_benchmarks.py
         PYTHONPATH=. python experiments/run_exact_small_instances.py
         PYTHONPATH=. python experiments/run_vector_adversarial_bounds.py
+        PYTHONPATH=. python experiments/run_dantzig_verification.py

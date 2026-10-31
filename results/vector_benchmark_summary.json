@@ -86,8 +86,8 @@
     }
   ],
   "latency": {
-    "mean_latency_us": 83.61237259999999,
-    "std_latency_us": 4.985224824433287,
-    "p95_latency_us": 94.80742889999996
+    "mean_latency_us": 78.14941253333333,
+    "std_latency_us": 4.1687720757389926,
+    "p95_latency_us": 87.41712614999999
   }
 }
