@@ -1,111 +1,71 @@
 """
-Executable Verification Script: Multi-Dimensional Dantzig Verifier
+Multi-Dimensional Dantzig Verifier Experiment Script.
 
-This script benchmarks the Multi-Dimensional Dantzig greedy upper bound
-against the exact Branch-and-Bound solvers to evaluate bound tightness
-and execution speed.
+Generates random and structured multi-dimensional knapsack instances,
+computes the continuous independent Multi-Dimensional Dantzig upper bound,
+and verifies it rigorously against the exact fractional LP solution.
 """
 
-import sys
-import os
-import time
-import json
-import random
-from fractions import Fraction
 import numpy as np
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-
-from src.branch_and_bound import solve_bb_exact_vector
-from src.vector_exact_models import ExactVectorItem
-from src.vector_dantzig_verifier import compute_multidimensional_dantzig_bound
-
-
-def generate_exact_vector_trace(n_items: int, n_dims: int, seed: int = 42) -> list[ExactVectorItem]:
-    """Generates a random instance of ExactVectorItems."""
-    rng = np.random.default_rng(seed)
-    items = []
-    for i in range(1, n_items + 1):
-        weights = []
-        for _ in range(n_dims):
-            w = Fraction(str(round(rng.uniform(0.05, 0.3), 2)))
-            weights.append(w)
-        v = Fraction(str(round(rng.uniform(0.5, 2.0), 2)))
-        items.append(ExactVectorItem(i, weights, v))
-    return items
-
+import time
+from src.vector_models import VectorItem
+from src.vector_dantzig_verifier import verify_dantzig_bounds
 
 def run_dantzig_verification():
-    print("=== Running Multi-Dimensional Dantzig Verifier Benchmarks ===")
+    print("==========================================================")
+    print(" Multi-Dimensional Dantzig Bound Non-Exact Verification")
+    print("==========================================================")
 
-    # Dimensions to test
-    dimensions = [2, 3, 5]
-    n_items = 15  # Keep small enough for Branch and Bound to finish in reasonable time
+    np.random.seed(42)
+    n_instances = 50
+    dims_list = [2, 3, 5]
+    items_range = [10, 50, 100]
 
-    results = {}
+    all_valid = True
+    total_gap = 0.0
+    count = 0
 
-    for d in dimensions:
-        print(f"\n[Evaluating Dimension d = {d}]")
+    print(f"{'Dims':<6} | {'Items':<6} | {'Dantzig Bound':<15} | {'LP Opt':<15} | {'Gap (Bound - LP)':<18} | {'Valid'}")
+    print("-" * 75)
 
-        items = generate_exact_vector_trace(n_items=n_items, n_dims=d, seed=42+d)
-        capacities = [Fraction(1) for _ in range(d)]
+    for dims in dims_list:
+        for n_items in items_range:
+            for _ in range(3): # Run 3 random instances for each config
+                # Generate random capacities
+                capacities = np.random.uniform(5.0, 20.0, size=dims)
 
-        # 1. Exact Branch and Bound execution
-        print("  Running Exact B&B Solver...")
-        t0 = time.time()
-        exact_bb_val = solve_bb_exact_vector(items, capacities)
-        t1 = time.time()
-        bb_time = t1 - t0
+                # Generate items
+                items = []
+                for i in range(n_items):
+                    weights = np.random.uniform(0.1, 5.0, size=dims)
+                    value = np.random.uniform(1.0, 10.0)
+                    items.append(VectorItem(i, weights, value))
 
-        # 2. Dantzig Verifier execution
-        print("  Running Dantzig Bound Verifier...")
-        t0 = time.time()
-        dantzig_bound = compute_multidimensional_dantzig_bound(items, capacities)
-        t1 = time.time()
-        dantzig_time = t1 - t0
+                start_time = time.perf_counter()
+                result = verify_dantzig_bounds(items, capacities)
+                end_time = time.perf_counter()
 
-        gap = float(dantzig_bound) - float(exact_bb_val)
-        speedup = bb_time / max(1e-9, dantzig_time)
+                dantzig_bound = result["dantzig_bound"]
+                lp_opt = result["lp_opt"]
+                gap = result["gap"]
+                is_valid = result["is_valid"]
 
-        print(f"  Exact B&B Value: {float(exact_bb_val):.5f} (Time: {bb_time:.4f}s)")
-        print(f"  Dantzig Bound:   {float(dantzig_bound):.5f} (Time: {dantzig_time:.4f}s)")
-        print(f"  Gap (Looseness): {gap:.5f}")
-        print(f"  Speedup Multiplier: {speedup:.2f}x")
+                print(f"{dims:<6} | {n_items:<6} | {dantzig_bound:<15.4f} | {lp_opt:<15.4f} | {gap:<18.4f} | {'YES' if is_valid == 1.0 else 'NO'}")
 
-        # Sanity Check
-        if dantzig_bound < exact_bb_val:
-            print("  [ERROR] Dantzig bound is strictly less than exact discrete optimal. This violates upper bound property!")
-            sys.exit(1)
+                if is_valid == 0.0:
+                    all_valid = False
 
-        results[f"d={d}"] = {
-            "exact_val_float": float(exact_bb_val),
-            "dantzig_val_float": float(dantzig_bound),
-            "gap": gap,
-            "bb_time": bb_time,
-            "dantzig_time": dantzig_time,
-            "speedup": speedup
-        }
+                total_gap += gap
+                count += 1
 
-    os.makedirs("results", exist_ok=True)
-    with open("results/dantzig_verification.json", "w") as f:
-        json.dump(results, f, indent=2)
+    print("-" * 75)
+    print(f"Total Instances Verified : {count}")
+    print(f"Average Bound Gap        : {total_gap / count:.4f}")
+    print(f"Strict Upper Bound Valid : {'PASSED (100%)' if all_valid else 'FAILED'}")
+    print("==========================================================\n")
 
-    # Generate Markdown Table
-    table_md = "# Multi-Dimensional Dantzig Verification\n\n"
-    table_md += "### Empirical Bound Tightness and Execution Performance\n\n"
-    table_md += "| Dimensionality ($d$) | Exact B&B Value | Dantzig Bound | Bound Gap | B&B Time (s) | Dantzig Time (s) | Speedup |\n"
-    table_md += "| :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n"
-
-    for d in dimensions:
-        key = f"d={d}"
-        if key in results:
-            res = results[key]
-            table_md += f"| {d} | {res['exact_val_float']:.5f} | {res['dantzig_val_float']:.5f} | {res['gap']:.5f} | {res['bb_time']:.4f} | {res['dantzig_time']:.6f} | **{res['speedup']:.2f}x** |\n"
-
-    with open("results/dantzig_verification_table.md", "w") as f:
-        f.write(table_md)
-
-    print("\n[SUCCESS] Dantzig Verification Complete. Results saved to results/dantzig_verification.json and results/dantzig_verification_table.md")
+    if not all_valid:
+        raise RuntimeError("Multi-Dimensional Dantzig bounds failed verification! LP optimum exceeded the bound.")
 
 if __name__ == "__main__":
     run_dantzig_verification()
