@@ -39,3 +39,6 @@ jobs:
         PYTHONPATH=. python experiments/run_exact_small_instances.py
         PYTHONPATH=. python experiments/run_vector_adversarial_bounds.py
         PYTHONPATH=. python experiments/run_dantzig_verification.py
+        PYTHONPATH=. python experiments/run_vector_exhaustive_search.py
+        PYTHONPATH=. python experiments/run_numerical_validation.py
+        PYTHONPATH=. python experiments/run_symbolic_proofs.py
