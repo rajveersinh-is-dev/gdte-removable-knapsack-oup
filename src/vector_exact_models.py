@@ -11,7 +11,7 @@ from src.exact_gdte import get_exact_mu
 @dataclass(frozen=True)
 class ExactVectorItem:
     item_id: int
-    weights: List[Fraction]
+    weights: Tuple[Fraction, ...]
     value: Fraction
 
     def scalarized_cost(self, dual_prices: List[Fraction]) -> Fraction:
