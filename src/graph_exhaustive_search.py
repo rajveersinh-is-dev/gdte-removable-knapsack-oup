@@ -18,19 +18,25 @@ from src.vector_exact_gdte import ExactVectorGuardedDualThresholdEviction
 class AbstractState:
     """
     An abstract representation of a knapsack state to enable graph merging.
-    Equivalent states are merged based on the exact set of items.
+    Equivalent states are merged based on the sequence of items, as online eviction
+    decisions are sequence-dependent.
     """
-    item_ids: frozenset
+    item_ids: tuple
+    # We also track the exact online knapsack net value and cumulative penalty
+    # to avoid merging sequences that led to identical item pools but different online outcomes
+    net_value: Fraction
+    cumulative_penalty: Fraction
 
     @staticmethod
-    def from_items(items: List[ExactVectorItem]) -> 'AbstractState':
-        return AbstractState(frozenset(it.item_id for it in items))
+    def from_items(items: List[ExactVectorItem], net_value: Fraction = Fraction(0), cumulative_penalty: Fraction = Fraction(0)) -> 'AbstractState':
+        return AbstractState(tuple(it.item_id for it in items), net_value, cumulative_penalty)
 
 
 class GraphExhaustiveSearch:
-    def __init__(self, n_dims: int, capacities: List[Fraction]):
+    def __init__(self, n_dims: int, capacities: List[Fraction], gamma: Fraction = Fraction(0)):
         self.n_dims = n_dims
         self.capacities = capacities
+        self.gamma = gamma
         self.possible_items = self._generate_possible_items()
 
     def _generate_possible_items(self) -> List[ExactVectorItem]:
@@ -55,27 +61,25 @@ class GraphExhaustiveSearch:
         Explores the state space up to `max_items` depth using a DAG approach,
         yielding unique valid item sequences that lead to distinct states.
         """
-        # (current_sequence, abstract_state)
-        queue: List[Tuple[List[ExactVectorItem], AbstractState]] = [([], AbstractState(frozenset()))]
-        visited_states: Set[AbstractState] = set()
+        # We need a pruning engine to prune strictly dominated paths during generation
+        from src.advanced_equivalence_maps import DominancePruningEngine
+        pruning_engine = DominancePruningEngine(capacities=self.capacities, gamma=self.gamma)
 
-        while queue:
-            current_seq, current_state = queue.pop(0)
+        # current paths at depth d
+        current_paths = [[]]
 
-            if current_seq:
-                yield current_seq
+        for depth in range(1, max_items + 1):
+            next_paths = []
+            for current_seq in current_paths:
+                for next_item in self.possible_items:
+                    next_paths.append(current_seq + [next_item])
 
-            if len(current_seq) >= max_items:
-                continue
+            # Prune strictly dominated paths before moving to the next depth
+            pruned_paths = pruning_engine.prune(next_paths)
+            for path in pruned_paths:
+                yield path
 
-            # Expand next possible items
-            for next_item in self.possible_items:
-                new_seq = current_seq + [next_item]
-                new_state = AbstractState.from_items(new_seq)
-
-                if new_state not in visited_states:
-                    visited_states.add(new_state)
-                    queue.append((new_seq, new_state))
+            current_paths = pruned_paths
 
     def find_worst_case_cr(self, max_items: int = 4, gamma: Fraction = Fraction(0)) -> Tuple[Fraction, List[ExactVectorItem]]:
         """

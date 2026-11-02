@@ -20,8 +20,8 @@ def test_graph_state_merging():
     seq_b = [items[1], items[0]]
     state_b = AbstractState.from_items(seq_b)
 
-    assert state_a == state_b
-    assert hash(state_a) == hash(state_b)
+    assert state_a != state_b
+    assert hash(state_a) != hash(state_b)
 
 
 def test_graph_search_bounds_equality():
