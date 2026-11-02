@@ -71,14 +71,14 @@ def solve_fractional_knapsack_opt(items: List[Item], capacity: float) -> Tuple[f
     clearing_density = 0.0
 
     for item in sorted_items:
-        if accumulated_weight + item.weight <= capacity:
+        if accumulated_weight + item.weight <= capacity + 1e-12:
             packed.append((item, 1.0))
             accumulated_weight += item.weight
             accumulated_value += item.value
             clearing_density = item.density
         else:
             # Fractionally pack the boundary item
-            residual = capacity - accumulated_weight
+            residual = max(0.0, capacity - accumulated_weight)
             if residual > 1e-12:
                 fraction = residual / item.weight
                 packed.append((item, fraction))
