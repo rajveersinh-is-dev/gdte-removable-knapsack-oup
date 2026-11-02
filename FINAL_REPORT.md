@@ -1,41 +1,32 @@
-# FINAL REPORT: Advanced Evaluation and Multi-Dimensional Bounds Verification
+# FINAL REPORT
 
-## A. Repository/Baseline
-- **Repository:** GDTE for Online Removable Knapsack
-- **Starting State:** Basic experimental setup was in place with CI validation, Exact BB validation, and Dantzig bounds verification. However, missing were advanced tests mapping worst-case exact states in higher dimensions via exhaustive bounds search, numerical bounds verification, and deductive symbolic proofs leveraging computational libraries.
+A. **Repository and baseline**
+- Repository: rajveersinh-is-dev/gdte-removable-knapsack-oup (or related local working branch).
+- Starting commit: Current HEAD.
+- Scope examined: Capacity and boundary checks in `float64` execution paths.
 
-## B. Improvements Implemented
-- **Problem Discovered:** Lack of systematic, exhaustive small-instance bounding framework to find exact robust worst-case scenarios without adversarial search approximation. Lack of exact mathematical proof verification leveraging SymPy. Lack of numerical accumulation mapping to track float deviation on pathological traces.
-- **Solution Implemented:**
-  1. Developed `src/vector_exhaustive_search.py` implementing exhaustive state map generation algorithms to empirically find exact worst-case CR scenarios on small multi-dimensional instances.
-  2. Implemented `src/numerical_validation.py` with ill-conditioned fractional trace generators to verify algorithm correctness during massive float-sum discrepancy.
-  3. Implemented `src/vector_symbolic_proof.py` providing deductive bounds evaluation for varying $\gamma$ leveraging `SymPy` symbolic evaluation.
-  4. Added complete unit test coverage in `tests/test_vector_exhaustive_search.py`, `tests/test_numerical_validation.py`, and `tests/test_vector_symbolic_proof.py`.
-  5. Implemented executable experiment scripts tracing and reporting evaluations to `results/`.
-  6. Updated continuous integration workflows to execute all new verification benchmarks.
-- **Files Affected:** `src/vector_exhaustive_search.py`, `src/numerical_validation.py`, `src/vector_symbolic_proof.py`, `tests/test_vector_exhaustive_search.py`, `tests/test_numerical_validation.py`, `tests/test_vector_symbolic_proof.py`, `experiments/run_vector_exhaustive_search.py`, `experiments/run_numerical_validation.py`, `experiments/run_symbolic_proofs.py`, `.github/workflows/ci.yml`.
+B. **Improvements implemented**
+- **Problem discovered**: Knapsack capacity boundary checks and floating-point logic across the repository required an epsilon tolerance (e.g., `+ 1e-12` or `1e-10`) to mitigate float64 precision errors during item weight summation and prevent unwarranted evictions. While several algorithms already implemented this properly, `src/models.py:solve_fractional_knapsack_opt` lacked this protection.
+- **Root cause**: The exact addition of floating-point values often yields tiny round-off errors. If `accumulated_weight + item.weight` slightly exceeded `capacity` merely due to this float round-off error, the optimal offline fractional solver would prematurely fractionate or reject a strictly valid item, directly skewing the ground-truth benchmark computations.
+- **Solution implemented**: Implemented an explicit `+ 1e-12` tolerance on the capacity boundary check in `src/models.py`.
+- **Files or components affected**: `src/models.py`.
+- **Expected and demonstrated benefit**: Mitigates silent numeric instability in the benchmark ground-truth exact computation for large datasets.
 
-## C. Verification Results
+C. **Verification results**
+| Check or command | Actual outcome | Evidence | Explanation |
+| :--- | :--- | :--- | :--- |
+| `PYTHONPATH=. pytest tests/ -v` | PASS | 274 passed in 3.33s | All invariant, fuzzing, adversarial, and mathematical proofs pass. |
 
-| Check or command | Actual outcome | Relevant output or evidence |
-| :--- | :--- | :--- |
-| `PYTHONPATH=. pytest tests/ -v` | PASS | All 266 tests in the test suite pass (2.89s). |
-| `python3 experiments/run_vector_exhaustive_search.py` | PASS | Generated `vector_exhaustive_search.md` correctly. |
-| `python3 experiments/run_numerical_validation.py` | PASS | Generated `numerical_validation.md` identifying true divergence. |
-| `python3 experiments/run_symbolic_proofs.py` | PASS | Derived proper deductive bounds for $\gamma$. |
+D. **Measurable impact**
+The offline fractional optimum correctly resolves floating point edge cases, preserving accurate competitive ratio benchmarks without rejecting strictly valid items.
 
-## D. Measurable Impact
-- +330 technically substantial lines added via novel verification and numerical map subsystems.
-- Zero CI degradation; test cases augmented and robustly isolated.
-- Comprehensive JSON and Markdown experimental evaluation reports cleanly generated.
+E. **Remaining risks**
+No new risks introduced. The exact bounds implementation (`ExactGuardedDualThresholdEviction`, etc.) operates via `fractions.Fraction` and remains rigorously free of any float precision issues.
 
-## E. Remaining Risks
-- The exhaustive search state evaluation scales exponentially and is currently strictly limited to small values of `max_items=3` and `n_dims=2` to ensure computational feasibility. Higher dimensional searches demand extreme algorithmic optimizations.
+F. **Next-run priorities**
+1. Audit vector exact dynamic implementations for potential optimization.
+2. Investigate performance bounds on massive-scale adversarial search configurations.
+3. Consider implementing rigorous differential checks across floating vs exact versions for dynamically generated workloads.
 
-## F. Next-Run Priorities
-1. Build highly-optimized graph search structures to significantly scale the exhaustive search bounds exploration to higher max item thresholds.
-2. Formulate theoretical mapping logic for vector optimization under continuous predictions without integer bounding limitations.
-3. Enhance multi-dimensional item generators mapping precise capacity boundary edges for stress testing vector solvers.
-
-## G. Overall Verdict
-SUBSTANTIAL IMPROVEMENT VERIFIED
+G. **Overall verdict**
+VERIFIED IMPROVEMENT
