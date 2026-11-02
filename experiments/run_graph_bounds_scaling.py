@@ -38,22 +38,28 @@ def run_scaling_benchmark():
         naive_time = t1 - t0
         print(f"Naive Combinatorial Sequences Evaluated: {naive_count} (Time: {naive_time:.4f}s)")
 
-        # 2. Graph Search
+        # 2. Graph Search (with built-in dominance pruning)
         graph_search = GraphExhaustiveSearch(n_dims=n_dims, capacities=caps)
 
         t0 = time.time()
-        graph_count = sum(1 for _ in graph_search.generate_all_paths(max_items))
+        pruned_count = sum(1 for _ in graph_search.generate_all_paths(max_items))
         t1 = time.time()
 
-        graph_time = t1 - t0
-        print(f"Graph Search Paths Evaluated: {graph_count} (Time: {graph_time:.4f}s)")
+        pruning_time = t1 - t0
+        print(f"Graph Search Paths Evaluated (Pruned): {pruned_count} (Time: {pruning_time:.4f}s)")
+
+        # We don't have separate steps anymore
+        graph_count = pruned_count
+        graph_time = pruning_time
 
         results.append({
             "max_items": max_items,
             "naive_count": naive_count,
             "naive_time": naive_time,
             "graph_count": graph_count,
-            "graph_time": graph_time
+            "graph_time": graph_time,
+            "pruned_count": pruned_count,
+            "pruning_time": pruning_time
         })
 
     os.makedirs("results", exist_ok=True)
@@ -62,11 +68,11 @@ def run_scaling_benchmark():
 
     # Generate Markdown Table
     md = "# Graph Search Scaling Benchmark Results\n\n"
-    md += "| Max Items | Naive Paths | Naive Time (s) | Graph Paths | Graph Time (s) | Path Reduction % |\n"
-    md += "| :---: | :---: | :---: | :---: | :---: | :---: |\n"
+    md += "| Max Items | Naive Paths | Naive Time (s) | Graph Paths | Graph Time (s) | Pruned Paths | Pruning Time (s) | Path Reduction % |\n"
+    md += "| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n"
     for r in results:
-        reduction = 100.0 * (1.0 - (r['graph_count'] / max(1, r['naive_count'])))
-        md += f"| {r['max_items']} | {r['naive_count']} | {r['naive_time']:.4f} | {r['graph_count']} | {r['graph_time']:.4f} | {reduction:.2f}% |\n"
+        reduction = 100.0 * (1.0 - (r['pruned_count'] / max(1, r['naive_count'])))
+        md += f"| {r['max_items']} | {r['naive_count']} | {r['naive_time']:.4f} | {r['graph_count']} | {r['graph_time']:.4f} | {r['pruned_count']} | {r['pruning_time']:.4f} | {reduction:.2f}% |\n"
 
     with open("results/graph_scaling_benchmark.md", "w") as f:
         f.write(md)
