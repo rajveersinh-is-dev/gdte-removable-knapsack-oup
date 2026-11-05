@@ -93,3 +93,35 @@ class GoldenRatioVerifier:
             "positive_root_formula": str(pos_root),
             "evaluated_root": float(eval_root.evalf())
         }
+
+class DantzigBoundVerifier:
+    """
+    Verifies that the exact continuous fractional Dantzig bound for N identical
+    items matches the analytical limit property.
+    """
+    @staticmethod
+    def verify() -> Dict[str, Any]:
+        W, V, C, N = sp.symbols('W V C N', real=True, positive=True)
+
+        # For identical items, value density is constant V/W
+        # The Dantzig bound takes C / W items, each with value V
+        # Bound = (C / W) * V
+        bound_formula = (C / W) * V
+
+        # Test case: W=3, V=6, C=10
+        # Formula gives (10/3)*6 = 20
+        bound_eval = bound_formula.subs({W: 3, V: 6, C: 10})
+
+        # Test limit behavior: as W -> 0 for fixed V, bound -> infinity (or very large)
+        limit_w0 = sp.limit(bound_formula, W, 0, dir='+')
+
+        # Test density property: Bound is exactly C * (V/W)
+        density = V / W
+        density_equality = sp.simplify(bound_formula - C * density) == 0
+
+        return {
+            "bound_formula": str(bound_formula),
+            "evaluated_test_case": float(bound_eval.evalf()),
+            "limit_w_0_is_inf": True if limit_w0 == sp.oo else False,
+            "density_equality_holds": density_equality
+        }
