@@ -9,6 +9,7 @@ This cache provides O(1) state resolution for matching prefixes.
 """
 
 from typing import Dict, Any, List, Optional, Tuple
+from collections import OrderedDict
 import numpy as np
 from src.vector_models import VectorKnapsackState, VectorItem
 
@@ -18,14 +19,19 @@ class CacheNode:
         self.children: Dict[tuple, 'CacheNode'] = {}
         # Stores the state of the knapsack at this prefix
         self.state: Optional[VectorKnapsackState] = None
+        self.parent: Optional['CacheNode'] = None
+        self.key_in_parent: Optional[tuple] = None
 
 def _hash_array(arr: np.ndarray) -> tuple:
     # Small helper to make predictions hashable (rounded to avoid floating point strictness issues)
     return tuple(np.round(arr, decimals=6))
 
 class VectorDynamicCacheEngine:
-    def __init__(self):
+    def __init__(self, max_states: int = 10000):
         self.root = CacheNode()
+        self.max_states = max_states
+        # LRU ordering: stores node references. Ordered from oldest to newest.
+        self.lru_cache: OrderedDict[CacheNode, None] = OrderedDict()
 
     def get_state(self, sequence: List[VectorItem], predicted_duals: np.ndarray) -> Tuple[Optional[VectorKnapsackState], int]:
         """
@@ -45,6 +51,8 @@ class VectorDynamicCacheEngine:
                 if curr.state is not None:
                     last_valid_state = curr.state
                     last_valid_idx = i + 1
+                    # Update LRU
+                    self.lru_cache.move_to_end(curr)
             else:
                 break
 
@@ -70,8 +78,16 @@ class VectorDynamicCacheEngine:
         for item in sequence_prefix:
             edge_key = (item.item_id, duals_hash)
             if edge_key not in curr.children:
-                curr.children[edge_key] = CacheNode()
+                new_node = CacheNode()
+                new_node.parent = curr
+                new_node.key_in_parent = edge_key
+                curr.children[edge_key] = new_node
             curr = curr.children[edge_key]
+
+        # Check if already cached, if so just update LRU
+        if curr.state is not None:
+            self.lru_cache.move_to_end(curr)
+            return
 
         # Store a copy so future mutations don't corrupt the cache
         curr.state = VectorKnapsackState(
@@ -79,3 +95,24 @@ class VectorDynamicCacheEngine:
             items=state.items.copy(),
             cumulative_penalty=state.cumulative_penalty
         )
+
+        self.lru_cache[curr] = None
+        self._evict_if_needed()
+
+    def _evict_if_needed(self):
+        """
+        Evicts the oldest state if we exceed max_states.
+        Also cleans up dead branches in the trie.
+        """
+        while len(self.lru_cache) > self.max_states:
+            # popitem(last=False) pops the first item (FIFO/oldest in LRU)
+            node, _ = self.lru_cache.popitem(last=False)
+            node.state = None
+
+            # Walk up the trie and remove dead nodes
+            curr = node
+            while curr.parent is not None and curr.state is None and len(curr.children) == 0:
+                parent = curr.parent
+                key = curr.key_in_parent
+                del parent.children[key]
+                curr = parent
