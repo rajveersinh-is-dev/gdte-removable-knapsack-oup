@@ -42,3 +42,5 @@ jobs:
         PYTHONPATH=. python experiments/run_vector_exhaustive_search.py
         PYTHONPATH=. python experiments/run_numerical_validation.py
         PYTHONPATH=. python experiments/run_symbolic_proofs.py
+        PYTHONPATH=. python experiments/run_parallel_exhaustive_search.py
+        PYTHONPATH=. python experiments/run_vector_mdp_continuous_bounds.py
