@@ -10,6 +10,7 @@ from typing import List, Dict
 from fractions import Fraction
 from src.vector_exact_models import ExactVectorItem
 from src.vector_exact_gdte import ExactVectorGuardedDualThresholdEviction
+from src.pareto_frontier_engine import extract_pareto_frontier
 
 class DominancePruningEngine:
     def __init__(self, capacities: List[Fraction], gamma: Fraction = Fraction(0)):
@@ -55,49 +56,21 @@ class DominancePruningEngine:
 
         for multiset_key, path_group in grouped_paths.items():
             # For each path, simulate its execution
-            simulations = []
+            candidates = []
             for path in path_group:
                 gdte = self._simulate_path(path)
-                simulations.append((path, gdte))
+                # The format expected by pareto engine: (Object, net_value, penalty, weights)
+                candidates.append((
+                    path,
+                    gdte.state.net_value,
+                    gdte.state.cumulative_penalty,
+                    gdte.state.current_weights
+                ))
 
-            # Find pareto frontier within this multi-set group
-            keep = [True] * len(simulations)
-            for i, (path_a, gdte_a) in enumerate(simulations):
-                if not keep[i]: continue
+            # Find pareto frontier within this multi-set group using the optimized engine
+            frontier = extract_pareto_frontier(candidates)
 
-                for j, (path_b, gdte_b) in enumerate(simulations):
-                    if i == j or not keep[j]: continue
-
-                    # Does A dominate B?
-                    val_a = gdte_a.state.net_value
-                    val_b = gdte_b.state.net_value
-
-                    pen_a = gdte_a.state.cumulative_penalty
-                    pen_b = gdte_b.state.cumulative_penalty
-
-                    weights_a = gdte_a.state.current_weights
-                    weights_b = gdte_b.state.current_weights
-
-                    dominates = True
-                    if val_a < val_b: dominates = False
-                    if pen_a > pen_b: dominates = False
-
-                    for w_a, w_b in zip(weights_a, weights_b):
-                        if w_a > w_b:
-                            dominates = False
-                            break
-
-                    if dominates:
-                        # Tie breaking to avoid mutual destruction
-                        # if exactly equal, arbitrarily discard B (higher index)
-                        if val_a == val_b and pen_a == pen_b and weights_a == weights_b:
-                            if i < j:
-                                keep[j] = False
-                        else:
-                            keep[j] = False
-
-            for i, (path, _) in enumerate(simulations):
-                if keep[i]:
-                    pruned_paths.append(path)
+            for f in frontier:
+                pruned_paths.append(f[0])
 
         return pruned_paths

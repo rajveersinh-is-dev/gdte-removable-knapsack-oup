@@ -8,7 +8,11 @@ import json
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from src.deductive_verification_engine import Theorem1Verifier, Theorem2Verifier, GoldenRatioVerifier
+from src.deductive_verification_engine import (
+    Theorem1Verifier, Theorem2Verifier, GoldenRatioVerifier,
+    Theorem3Verifier, LemmaCapacityFragmentation, LemmaDualPriceSensitivity,
+    MultiDimensionalAdversarialVerifier
+)
 
 def run_deductive_verification():
     print("Running Formal Deductive Verification...")
@@ -32,6 +36,28 @@ def run_deductive_verification():
         print(f"    mu(gamma) = {res_t2['mu_gamma']}")
         print(f"    CR(eta=0) = {res_t2['cr_eta0']}")
         print(f"    CR(eta=1) = {res_t2['cr_eta1']}")
+
+    # Theorem 3
+    print("Verifying Theorem 3...")
+    res_t3 = Theorem3Verifier.verify(5)
+    results["Theorem_3"] = res_t3
+    print(f"  Regret Evaluated = {res_t3['evaluated_test_case']}")
+
+    # Lemmas
+    print("Verifying Lemma: Capacity Fragmentation...")
+    res_lcf = LemmaCapacityFragmentation.verify(3)
+    results["Lemma_Capacity_Fragmentation"] = res_lcf
+    print(f"  Efficiency Limit = {res_lcf['evaluated_test_case_efficiency']}")
+
+    print("Verifying Lemma: Dual Price Sensitivity...")
+    res_lds = LemmaDualPriceSensitivity.verify()
+    results["Lemma_Dual_Price_Sensitivity"] = res_lds
+    print(f"  High Error CR = {res_lds['evaluated_high_error_cr']}")
+
+    print("Verifying Multi-Dimensional Adversarial Bounds...")
+    res_mda = MultiDimensionalAdversarialVerifier.verify()
+    results["Multi_Dimensional_Adversarial"] = res_mda
+    print(f"  CR Bound N=3 = {res_mda['evaluated_bound_N3']}")
 
     # Golden Ratio
     print("Verifying Golden Ratio Expansion...")

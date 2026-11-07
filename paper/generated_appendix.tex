@@ -18,6 +18,12 @@ This appendix contains the precise symbolic evaluations computed directly by the
 \item Robustness limit ($CR$ at $\eta=1$): 1.618034
 \end{itemize}
 
+\subsection{Theorem 3: Dynamic GDTE Tracking Error Bounds}
+\begin{itemize}
+\item Symbolic Regret Bound: $S*sqrt(T)*sqrt(log(K))$
+\item Evaluated Test Case ($K=10, T=1000, S=5$): 239.926296
+\end{itemize}
+
 \subsection{Golden Ratio Expansion Roots}
 \begin{itemize}
 \item Symbolic Root Formula: $\sqrt(4*gamma + 5)/2 + 1/2$
@@ -30,4 +36,24 @@ This appendix contains the precise symbolic evaluations computed directly by the
 \item Evaluated Test Case ($W=3, V=6, C=10$): 20.000000
 \item Continuous Limit as $W \to 0$: Proven $\infty$
 \item Density Equality Holding: Yes
+\end{itemize}
+
+\subsection{Lemma: Capacity Fragmentation in Multi-Dimensional Knapsack}
+\begin{itemize}
+\item Fragmentation Bound Formula: $3*W_max$
+\item Efficiency Limit Formula: $(C - 3*W_max)/C$
+\item Evaluated Test Case ($C=1, W_{max}=0.05, N=3$): 0.850000
+\end{itemize}
+
+\subsection{Lemma: Dual Price Prediction Sensitivity}
+\begin{itemize}
+\item Sensitivity Formula: $N*eta + 1$
+\item Evaluated Low Error ($N=2, \eta=0.1$): 1.200000
+\item Evaluated High Error ($N=5, \eta=0.9$): 5.500000
+\end{itemize}
+
+\subsection{Multi-Dimensional Adversarial Worst-Case Limits}
+\begin{itemize}
+\item Multi-Dimensional CR Bound: $N*mu$
+\item Evaluated Bound ($N=3, \mu=1.618$): 4.854000
 \end{itemize}
