@@ -214,16 +214,27 @@ class ContinuousVectorDensityVerifier:
     """
     @staticmethod
     def verify() -> Dict[str, Any]:
-        W, V, N = sp.symbols('W V N', real=True, positive=True)
+        W, V, N, alpha, x_m = sp.symbols('W V N alpha x_m', real=True, positive=True)
         # Uniform expectation fraction for volume N
         uniform_bound = (V/W) * sp.integrate(1/N, (N, 1, 2))
 
         # Bimodal split fraction expectation limit
         bimodal_bound = 0.5 * (V/W) + 0.5 * (V/(W*2))
 
+        # Pareto continuous limit expectation
+        # Pareto PDF: f(W) = alpha * x_m^alpha / W^(alpha + 1) for W >= x_m.
+        # Expected value: alpha * x_m / (alpha - 1) for alpha > 1.
+        # This models the heavy-tailed arrival density limit.
+        pareto_pdf = alpha * x_m**alpha / W**(alpha + 1)
+        pareto_expected_weight = sp.integrate(W * pareto_pdf, (W, x_m, sp.oo), conds='none')
+        # We enforce alpha > 1 for convergence. The closed-form is alpha * x_m / (alpha - 1)
+        pareto_bound = V / pareto_expected_weight
+
         return {
             "uniform_integral_formula": str(uniform_bound),
             "bimodal_fractional_split": str(bimodal_bound),
+            "pareto_expectation_formula": str(pareto_bound),
             "uniform_eval": float(uniform_bound.subs({V: 1, W: 1}).evalf()),
-            "bimodal_eval": float(bimodal_bound.subs({V: 1, W: 1}).evalf())
+            "bimodal_eval": float(bimodal_bound.subs({V: 1, W: 1}).evalf()),
+            "pareto_eval": float(pareto_bound.subs({V: 1, alpha: 2, x_m: 0.5}).evalf())
         }

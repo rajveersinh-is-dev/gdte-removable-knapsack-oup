@@ -21,5 +21,7 @@ def test_continuous_vector_density_verifier():
     result = ContinuousVectorDensityVerifier.verify()
     assert "uniform_integral_formula" in result
     assert "bimodal_fractional_split" in result
+    assert "pareto_expectation_formula" in result
     assert abs(result["uniform_eval"] - 0.6931471805599453) < 1e-6
     assert abs(result["bimodal_eval"] - 0.75) < 1e-6
+    assert abs(result["pareto_eval"] - 1.0) < 1e-6
