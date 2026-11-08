@@ -11,7 +11,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from src.deductive_verification_engine import (
     Theorem1Verifier, Theorem2Verifier, GoldenRatioVerifier,
     Theorem3Verifier, LemmaCapacityFragmentation, LemmaDualPriceSensitivity,
-    MultiDimensionalAdversarialVerifier
+    MultiDimensionalAdversarialVerifier,
+    ContinuousVectorDensityVerifier
 )
 
 def run_deductive_verification():
@@ -58,6 +59,13 @@ def run_deductive_verification():
     res_mda = MultiDimensionalAdversarialVerifier.verify()
     results["Multi_Dimensional_Adversarial"] = res_mda
     print(f"  CR Bound N=3 = {res_mda['evaluated_bound_N3']}")
+
+
+    print("Verifying Continuous Vector Density Limits...")
+    res_cvd = ContinuousVectorDensityVerifier.verify()
+    results["Continuous_Vector_Density"] = res_cvd
+    print(f"  Uniform Limit = {res_cvd['uniform_eval']}")
+    print(f"  Bimodal Limit = {res_cvd['bimodal_eval']}")
 
     # Golden Ratio
     print("Verifying Golden Ratio Expansion...")

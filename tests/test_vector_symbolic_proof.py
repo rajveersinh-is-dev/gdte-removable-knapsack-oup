@@ -14,3 +14,12 @@ def test_prove_vector_bound_nonzero_gamma():
     # For gamma = 1, mu(1) = (1 + sqrt(9))/2 = 2.0
     result = prove_vector_bound(1.0)
     assert abs(result - 2.0) < 1e-6
+
+from src.deductive_verification_engine import ContinuousVectorDensityVerifier
+
+def test_continuous_vector_density_verifier():
+    result = ContinuousVectorDensityVerifier.verify()
+    assert "uniform_integral_formula" in result
+    assert "bimodal_fractional_split" in result
+    assert abs(result["uniform_eval"] - 0.6931471805599453) < 1e-6
+    assert abs(result["bimodal_eval"] - 0.75) < 1e-6
