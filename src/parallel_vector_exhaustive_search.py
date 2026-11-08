@@ -7,7 +7,8 @@ for larger dimensional spaces (e.g. N >= 4).
 
 from fractions import Fraction
 from typing import List, Tuple
-from multiprocessing import Pool, cpu_count
+import multiprocessing
+from multiprocessing import cpu_count
 from src.vector_exhaustive_search import VectorExhaustiveSearch
 from src.vector_exact_models import ExactVectorItem, solve_exact_fractional_vector_knapsack_opt
 from src.vector_exact_gdte import ExactVectorGuardedDualThresholdEviction
@@ -62,7 +63,7 @@ class ParallelVectorExhaustiveSearch(VectorExhaustiveSearch):
         worst_cr = Fraction(0)
         worst_sequence = []
 
-        with Pool(processes=self.num_processes) as pool:
+        with multiprocessing.get_context('spawn').Pool(processes=self.num_processes) as pool:
             results = pool.map(_evaluate_sequence_chunk, args)
 
             for cr, seq in results:
