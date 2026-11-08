@@ -45,6 +45,42 @@ def generate_phased_trace(
 
     return items
 
+def generate_periodic_drift_trace(
+    n_items: int = 300,
+    base_density: float = 5.0,
+    drift_amplitude: float = 4.0,
+    period: int = 100,
+    drift_type: str = "sinusoidal",
+    weight_range: Tuple[float, float] = (0.01, 0.2),
+    seed: int = 42
+) -> List[Item]:
+    """
+    Generates a sequence of items where density follows a periodic pattern,
+    such as sinusoidal or saw-tooth.
+    """
+    rng = random.Random(seed)
+    items = []
+
+    for i in range(1, n_items + 1):
+        w = rng.uniform(weight_range[0], weight_range[1])
+
+        if drift_type == "sinusoidal":
+            phase = 2.0 * np.pi * i / period
+            mean_rho = base_density + drift_amplitude * np.sin(phase)
+        elif drift_type == "saw-tooth":
+            phase = (i % period) / period
+            mean_rho = base_density - drift_amplitude + 2.0 * drift_amplitude * phase
+        else:
+            raise ValueError(f"Unknown drift_type: {drift_type}")
+
+        mean_rho = max(0.1, mean_rho) # Ensure strictly positive
+
+        rho = rng.uniform(max(0.1, mean_rho - 1.0), mean_rho + 1.0)
+        v = rho * w
+        items.append(Item(item_id=i, weight=w, value=v))
+
+    return items
+
 def generate_smooth_drifting_trace(
     n_items: int = 200,
     base_density_mean: float = 5.0,
