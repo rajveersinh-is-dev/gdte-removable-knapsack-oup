@@ -33,3 +33,4 @@ Thumbs.db
 figures/*.png
 results/*.json
 results/*.md
+.coverage
