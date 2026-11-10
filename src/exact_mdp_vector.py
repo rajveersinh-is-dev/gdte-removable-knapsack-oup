@@ -7,6 +7,31 @@ from typing import List, Tuple, Dict, Any, Optional
 from src.exact_mdp_core import State, Action, MDPEnvironment
 from src.vector_exact_models import ExactVectorItem
 
+from collections import OrderedDict
+
+class ExactVectorMDPCacheEngine:
+    """
+    Deterministic LRU caching subsystem for exact vector MDP generators.
+    Memoizes the expensive action generation (which calls powerset evictions)
+    for high-dimensional state combinations.
+    """
+    def __init__(self, max_size: int = 10000):
+        self.max_size = max_size
+        self.lru_cache: OrderedDict[tuple, List[Action]] = OrderedDict()
+
+    def get_actions(self, packed_items: Tuple[ExactVectorItem, ...], arriving_item: Optional[ExactVectorItem]) -> Optional[List[Action]]:
+        key = (packed_items, arriving_item)
+        if key in self.lru_cache:
+            self.lru_cache.move_to_end(key)
+            return self.lru_cache[key]
+        return None
+
+    def put_actions(self, packed_items: Tuple[ExactVectorItem, ...], arriving_item: Optional[ExactVectorItem], actions: List[Action]):
+        key = (packed_items, arriving_item)
+        self.lru_cache[key] = actions
+        if len(self.lru_cache) > self.max_size:
+            self.lru_cache.popitem(last=False)
+
 class AugmentedVectorState(State):
     """
     Augments the packed items state with the newly arriving item at time t.
@@ -54,6 +79,7 @@ class VectorKnapsackMDP(MDPEnvironment):
         self.arrival_distributions = arrival_distributions
         self.horizon = len(arrival_distributions)
         self.gamma = gamma
+        self.action_cache = ExactVectorMDPCacheEngine(max_size=10000)
 
     def _get_valid_eviction_subsets(
         self,
@@ -86,9 +112,15 @@ class VectorKnapsackMDP(MDPEnvironment):
 
     def get_actions(self, state: State, step: int) -> List[Action]:
         assert isinstance(state, AugmentedVectorState)
+
+        cached_actions = self.action_cache.get_actions(state.packed_items, state.arriving_item)
+        if cached_actions is not None:
+            return cached_actions
+
         actions = [VectorKnapsackAction(accept=False)]
 
         if state.arriving_item is None:
+            self.action_cache.put_actions(state.packed_items, state.arriving_item, actions)
             return actions
 
         arriving = state.arriving_item
@@ -110,6 +142,7 @@ class VectorKnapsackMDP(MDPEnvironment):
             for evict_set in valid_evictions:
                 actions.append(VectorKnapsackAction(accept=True, evicted_items=evict_set))
 
+        self.action_cache.put_actions(state.packed_items, state.arriving_item, actions)
         return actions
 
     def get_transitions(self, state: State, action: Action, step: int) -> List[Tuple[State, Fraction, Fraction]]:
